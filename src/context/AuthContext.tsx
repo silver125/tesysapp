@@ -8,6 +8,7 @@ import { assertSupabaseConfigured, isSupabaseConfigured, supabase, upsertProfile
 import { AuthContext } from './authContextValue';
 import type { AuthContextType, RegisterInput } from './authContextValue';
 import { normalizeUserRole } from '../lib/authRoutes';
+import { loginErrorMessage } from '../lib/loginError';
 import { isMissingDbColumnError, isMissingRpcError, omitDbColumns } from '../lib/dbSchema';
 import { insertLeadResilient } from '../lib/leadInsert';
 import { publishProduct } from '../lib/publishProduct';
@@ -694,11 +695,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsLoading(true);
     try {
       const { data, error } = await withTimeout(
-        supabase.auth.signInWithPassword({ email, password }),
+        supabase.auth.signInWithPassword({ email: email.trim(), password }),
         12000,
         'Login',
       );
-      if (error) throw new Error('E-mail ou senha incorretos.');
+      if (error) throw new Error(loginErrorMessage(error));
       if (!data.user || !data.session) throw new Error('Erro ao entrar. Tente novamente.');
       const u = await ensureUserProfile(data.user.id, data.user.email ?? '', data.session.access_token);
       if (!u) throw new Error('Perfil não encontrado. Entre em contato com o suporte.');

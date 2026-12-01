@@ -1,0 +1,16 @@
+/** Keep service failures distinct from rejected credentials. Never expose raw server errors. */
+export function loginErrorMessage(error: { code?: string; status?: number; name?: string }): string {
+  if (error.status === 429 || error.code === 'over_request_rate_limit') {
+    return 'Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente.';
+  }
+  if (error.name === 'AuthRetryableFetchError' || error.status === 0 || (error.status ?? 0) >= 500) {
+    return 'O serviço de acesso está temporariamente indisponível. Tente novamente em alguns instantes.';
+  }
+  if (error.code === 'invalid_credentials') {
+    return 'E-mail ou senha incorretos. Confira os dados ou use “Esqueci minha senha”.';
+  }
+  if (error.code === 'email_not_confirmed') {
+    return 'Confirme seu e-mail pelo link enviado no cadastro antes de entrar.';
+  }
+  return 'Não foi possível entrar agora. Tente novamente em alguns instantes.';
+}

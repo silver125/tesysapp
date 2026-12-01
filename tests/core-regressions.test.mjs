@@ -8,7 +8,7 @@ import ts from 'typescript';
 
 // Compile just the pure modules into an isolated CommonJS directory; no database is contacted.
 const output = mkdtempSync(join(tmpdir(), 'tessy-regressions-'));
-for (const file of ['segments', 'geography', 'representatives', 'uiHelpers', 'commercialConnect', 'leadConnections', 'leadInsert', 'dbSchema', 'persistedUpdates', 'catalogRead']) {
+for (const file of ['segments', 'geography', 'representatives', 'uiHelpers', 'commercialConnect', 'leadConnections', 'leadInsert', 'dbSchema', 'persistedUpdates', 'catalogRead', 'loginError']) {
   const source = readFileSync(new URL(`../src/lib/${file}.ts`, import.meta.url), 'utf8');
   const target = join(output, 'lib', `${file}.js`);
   mkdirSync(dirname(target), { recursive: true });
@@ -20,6 +20,21 @@ const { representativeLeadInput, connectWithRepresentative } = require(join(outp
 const { groupCompanyContacts, filterLeadsForCatalog } = require(join(output, 'lib/leadConnections.js'));
 const { insertLeadResilient } = require(join(output, 'lib/leadInsert.js'));
 after(() => rmSync(output, { recursive: true, force: true }));
+
+const { loginErrorMessage } = require(join(output, 'lib/loginError.js'));
+test('an unavailable authentication service is never presented as an incorrect password', () => {
+  for (const error of [{ name: 'AuthRetryableFetchError' }, { status: 0 }, { status: 503 }, { status: 500, code: 'unexpected_failure' }]) {
+    assert.match(loginErrorMessage(error), /temporariamente indisponível/);
+    assert.doesNotMatch(loginErrorMessage(error), /senha incorret/);
+  }
+});
+test('login distinguishes invalid credentials, unconfirmed email and rate limits without leaking server details', () => {
+  assert.match(loginErrorMessage({ code: 'invalid_credentials', status: 400 }), /E-mail ou senha incorretos/);
+  assert.match(loginErrorMessage({ code: 'email_not_confirmed', status: 400 }), /Confirme seu e-mail/);
+  assert.match(loginErrorMessage({ status: 429 }), /Muitas tentativas/);
+  assert.match(loginErrorMessage({ code: 'over_request_rate_limit' }), /Muitas tentativas/);
+  assert.equal(loginErrorMessage({ message: 'internal database details' }), 'Não foi possível entrar agora. Tente novamente em alguns instantes.');
+});
 
 const rep = (regionKeys) => ({ regionKeys, regionLabel: regionKeys.join(' · '), products: [], events: [], companyName: 'Marca', repLabel: 'Ana', specialty: 'Skincare', bio: '' });
 
