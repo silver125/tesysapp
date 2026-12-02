@@ -1,3 +1,5 @@
+import { House, ChatCircleDots, SquaresFour, Storefront, ArrowLeft } from '@phosphor-icons/react';
+import CompanyWorkspace from '../../components/company/CompanyWorkspace';
 import { eventCapacityError } from '../../lib/persistedUpdates';
 import { openProfileSettings } from '../../lib/profileSettingsEvents';
 import { medicalSegment } from '../../lib/segments';
@@ -22,7 +24,7 @@ import { uploadProfileAvatar } from '../../lib/profileAvatar';
 import { isSupabaseConfigured, supabase } from '../../lib/supabase';
 import type { Event, Product, Course, CourseModality, Lead, Location, LocationType, Representative } from '../../types';
 
-type Tab = 'home' | 'listings' | 'events' | 'create' | 'products' | 'courses' | 'leads' | 'locations' | 'representatives';
+type Tab = 'company' | 'home' | 'listings' | 'events' | 'create' | 'products' | 'courses' | 'leads' | 'locations' | 'representatives';
 
 const LOCATION_TYPES: { value: LocationType; label: string }[] = [
   { value: 'coworking',    label: 'Coworking' },
@@ -202,10 +204,6 @@ function leadIntentMeta(intent: Lead['intent'] | string | null | undefined) {
   return labels[intent ?? ''] ?? { label: 'Interesse', color: 'var(--accent)' };
 }
 
-function IcoHome(a: boolean) {
-  const c = a ? 'var(--accent)' : '#6F7A90';
-  return <svg width="20" height="19" viewBox="0 0 20 19" fill="none" stroke={c} strokeWidth="1.6"><path d="M2 9l8-7 8 7v9H13v-5H7v5H2z" strokeLinecap="round" strokeLinejoin="round"/></svg>;
-}
 function IcoCalendar(a: boolean) {
   const c = a ? 'var(--accent)' : '#6F7A90';
   return <svg width="19" height="19" viewBox="0 0 19 19" fill="none" stroke={c} strokeWidth="1.6"><rect x="1.5" y="3.5" width="16" height="14" rx="2"/><path d="M13.5 2v3M5.5 2v3M1.5 8.5h16" strokeLinecap="round"/></svg>;
@@ -248,22 +246,11 @@ function OpportunityIcon({ type }: { type: 'event' | 'product' | 'course' | 'par
     </svg>
   );
 }
-function IcoPeople(a: boolean) {
-  const c = a ? 'var(--accent)' : 'var(--muted)';
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8">
-      <circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.5" />
-      <path d="M3 19c0-3 2.5-5 6-5s6 2 6 5M14 19c0-2.2 1.8-4 4-4" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 const NAV_ITEMS: NavItem[] = [
-  { key: 'home',     label: 'Início',   icon: IcoHome },
-  { key: 'events',   label: 'Eventos',  icon: IcoCalendar },
-  { key: 'listings', label: 'Meus anúncios', icon: () => null, big: true },
-  { key: 'products', label: 'Produtos', icon: IcoBox },
-  { key: 'leads',    label: 'Médicos',   icon: IcoPeople },
+  { key: 'home', label: 'Início', icon: active => <House size={23} weight={active ? 'fill' : 'regular'} /> },
+  { key: 'leads', label: 'Contatos', icon: active => <ChatCircleDots size={23} weight={active ? 'fill' : 'regular'} /> },
+  { key: 'listings', label: 'Publicações', icon: active => <SquaresFour size={23} weight={active ? 'fill' : 'regular'} /> },
+  { key: 'company', label: 'Empresa', icon: active => <Storefront size={23} weight={active ? 'fill' : 'regular'} /> },
 ];
 
 const EVENT_CATS   = ['Congresso', 'Workshop', 'Simpósio', 'Webinar', 'Treinamento'];
@@ -279,19 +266,8 @@ function fmt(d: string) {
   return `${dd}/${m}`;
 }
 
-function dateToIso(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
 function courseDisplayDate(course: Course) {
-  if (course.date) return course.date;
-  const created = course.createdAt ? new Date(course.createdAt) : new Date();
-  if (Number.isNaN(created.getTime())) return '';
-  created.setDate(created.getDate() + 30);
-  return dateToIso(created);
+  return course.date || '';
 }
 
 function modalityLabel(modality: CourseModality) {
@@ -357,7 +333,7 @@ function CompanyStatCard({
 export default function CompanyDashboard() {
   const { user, events, products, courses, leads, locations, representatives, addEvent, addProduct, addCourse, addLocation, deleteLocation, addRepresentative, updateRepresentative, deleteRepresentative, deleteEvent, deleteProduct, deleteCourse, updateEvent, requestConnection } = useAuth();
   const [tab, setTab] = useDashboardTab<Tab>('home', [
-    'home', 'listings', 'events', 'create', 'products', 'courses', 'leads', 'locations', 'representatives',
+    'home', 'company', 'listings', 'events', 'create', 'products', 'courses', 'leads', 'locations', 'representatives',
   ] as const);
   const [createKind, setCreateKind] = useState<'event' | 'product' | 'course'>('event');
   const [createAsPartnership, setCreateAsPartnership] = useState(false);
@@ -488,6 +464,9 @@ export default function CompanyDashboard() {
     >
 
       {publishNotice && <div role="status" className="tessy-publish-success"><span>{publishNotice}</span><button type="button" aria-label="Fechar confirmação" onClick={() => setPublishNotice('')}>×</button></div>}
+
+      {tab !== 'home' && <button type="button" className="experience-back" onClick={() => setTab('home')}><ArrowLeft size={18} /> Voltar ao início</button>}
+      {tab === 'company' && <CompanyWorkspace user={user} interests={activeLeads} events={myEvents} products={myProducts} courses={myCourses} representativeCount={myReps.length} locationCount={myLocations.length} onManage={setTab} onPublish={openPublishChooser} onEvent={setOpenEventId} />}
 
       {/* ── HOME ── */}
       {tab === 'home' && (
@@ -932,7 +911,7 @@ function CreateWizard({ onRegisterRepresentative, kind, setKind, skipTypeStep, i
         <Mono style={{ fontSize: 11, color: 'var(--muted)', letterSpacing: '0.02em' }}>
           {skipTypeStep
             ? `Publicar ${initialPartnership || selectedChoice === 'partnership' ? 'parceria' : kind === 'event' ? 'evento' : kind === 'product' ? 'produto' : 'workshop'}`
-            : `Novo anúncio · etapa ${step + 1} de ${totalSteps}`}
+            : `Nova publicação · etapa ${step + 1} de ${totalSteps}`}
         </Mono>
         <div style={{ width: 40 }} />
       </div>
@@ -1254,14 +1233,14 @@ function MyListings({
 
   return (
     <div>
-      <Breadcrumb items={['início', 'meus anúncios']} />
+      <Breadcrumb items={['início', 'publicações']} />
       <div style={{ marginBottom: total === 0 ? 14 : 18 }}>
         <h1 style={{ marginTop: 4, fontSize: 26, fontWeight: 560, letterSpacing: 0 }}>
-          Meus anúncios<span style={{ color: 'var(--accent)' }}>.</span>
+          Minhas publicações<span style={{ color: 'var(--accent)' }}>.</span>
         </h1>
         <p style={{ marginTop: 6, color: 'var(--ink-2)', fontSize: 13, lineHeight: 1.45 }}>
           {total === 0
-            ? 'Publique em menos de 2 minutos e apareça para médicos.'
+            ? 'Apresente sua solução para médicos da sua especialidade.'
             : 'Gerencie o que sua empresa publicou na vitrine.'}
         </p>
       </div>
@@ -1563,7 +1542,7 @@ function CourseCompactCard({ course, onOpen }: { course: Course; onOpen: () => v
       image={visualImage(course.imageUrl)}
       topLeft={<PhotoBadge color="var(--accent)">{modalityLabel(course.modality)}</PhotoBadge>}
       title={course.title}
-      subtitle={`${course.instructor}${displayDate ? ` · ${fmt(displayDate)}` : ''}`}
+      subtitle={[course.instructor || 'Instrutor a confirmar', displayDate ? fmt(displayDate) : 'Data a confirmar'].join(' · ')}
       tag={<Chip color="var(--accent-ink)">{course.category}</Chip>}
       onClick={onOpen}
     />
@@ -1729,7 +1708,7 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
           Médicos interessados
         </Mono>
         <h1 style={{ marginTop: 8, fontSize: 26, fontWeight: 560, letterSpacing: 0 }}>
-          Quem demonstrou interesse<span style={{ color: 'var(--accent)' }}>.</span>
+          Seus contatos<span style={{ color: 'var(--accent)' }}>.</span>
         </h1>
         <p style={{ marginTop: 6, color: 'var(--ink-2)', fontSize: 13, lineHeight: 1.45 }}>
           Aceite os interesses com contato autorizado. Nos demais, solicite a autorização do médico.
@@ -1765,6 +1744,7 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
         />
       </div>
 
+      <details className="experience-details experience-filters"><summary>Filtrar por interesse e especialidade</summary>
       <div style={{ display: 'flex', gap: 8, overflowX: 'auto', marginBottom: 10, paddingBottom: 2 }}>
         {intentChips.map(([key, label]) => (
           <button key={key} type="button" onClick={() => setIntentFilter(key)} style={{
@@ -1796,6 +1776,8 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
           }}>{label}</button>
         ))}
       </div>
+
+      </details>
 
       {leads.length === 0 ? (
         <div className="tessy-panel" style={{ padding: 24 }}>

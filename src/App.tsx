@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { useAuth } from './context/useAuth';
@@ -9,8 +10,8 @@ import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
 import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfUse from './pages/TermsOfUse';
-import DoctorDashboard from './pages/doctor/DoctorDashboard';
-import CompanyDashboard from './pages/company/CompanyDashboard';
+const DoctorDashboard = lazy(() => import('./pages/doctor/DoctorDashboard'));
+const CompanyDashboard = lazy(() => import('./pages/company/CompanyDashboard'));
 import type { UserRole } from './types';
 import { TessyMark } from './components/ui';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -97,7 +98,7 @@ export default function App() {
     <ErrorBoundary>
       <BrowserRouter>
         <AuthProvider>
-          <AppRoutes />
+          <Suspense fallback={<div role="status" className="experience-loading">Carregando sua área…</div>}><AppRoutes /></Suspense>
         </AuthProvider>
       </BrowserRouter>
     </ErrorBoundary>

@@ -1,8 +1,9 @@
+import { Bell } from '@phosphor-icons/react';
 import { createPortal } from 'react-dom';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
-import { CompanyMark, TessyMark, BellIcon } from './ui';
+import { CompanyMark, TessyMark } from './ui';
 import { companyInitials, companyTint, displayUserLabel } from '../lib/uiHelpers';
 import OnboardingModal from './OnboardingModal';
 import ProfileSettingsSheet from './ProfileSettingsSheet';
@@ -66,14 +67,15 @@ export default function Layout({ children, navItems, activeKey, onNavChange, not
 
   return (
     <div className={`tessy-app-shell${wide ? ' tessy-app-shell--wide' : ''}${user?.role === 'empresa' ? ' tessy-app-shell--company' : ' tessy-app-shell--doctor'}`} style={{ color: 'var(--ink)' }}>
+      <a className="tessy-skip-link" href="#main-content">Ir para o conteúdo</a>
       <header className="tessy-app-header">
         <div className="tessy-app-header-inner">
-          <div className="tessy-app-brand">
+          <button type="button" className="tessy-app-brand" aria-label="Tessy · Voltar ao início" onClick={() => onNavChange('home')}>
             <TessyMark size={30} />
             <span className="tessy-app-brand__name">
               Tessy<span className="tessy-app-brand__dot">.app</span>
             </span>
-          </div>
+          </button>
 
           <div ref={profileMenuRef} style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 8 }}>
             {(user?.role === 'medico' || user?.role === 'empresa') && onNotificationClick && (
@@ -86,9 +88,9 @@ export default function Layout({ children, navItems, activeKey, onNavChange, not
                   width: 36,
                   height: 36,
                   borderRadius: 12,
-                  border: '1px solid rgba(245,130,32,0.16)',
+                  border: '1px solid var(--line)',
                   background: notificationCount > 0
-                    ? 'linear-gradient(180deg, rgba(255,243,233,0.98), rgba(245,130,32,0.12))'
+                    ? 'var(--accent-soft)'
                     : 'rgba(255,255,255,0.72)',
                   display: 'flex',
                   alignItems: 'center',
@@ -96,11 +98,11 @@ export default function Layout({ children, navItems, activeKey, onNavChange, not
                   padding: 0,
                   cursor: 'pointer',
                   boxShadow: notificationCount > 0
-                    ? '0 8px 18px rgba(245,130,32,0.14)'
+                    ? '0 8px 18px rgba(7,94,69,0.08)'
                     : '0 2px 8px rgba(30,36,51,0.04)',
                 }}
               >
-                <BellIcon size={19} color={notificationCount > 0 ? 'var(--accent)' : 'var(--accent-ink)'} />
+                <Bell size={20} aria-hidden="true" />
                 {notificationCount > 0 && (
                   <span style={{
                     position: 'absolute',
@@ -244,7 +246,7 @@ export default function Layout({ children, navItems, activeKey, onNavChange, not
         </div>
       </header>
 
-      <main className="tessy-app-main tessy-tab-panel">
+      <main id="main-content" className="tessy-app-main tessy-tab-panel" data-section={activeKey}>
         {children}
       </main>
 
@@ -253,113 +255,15 @@ export default function Layout({ children, navItems, activeKey, onNavChange, not
           <div className="tessy-app-nav-inner">
             {navItems.map(item => {
               const active = item.key === 'profile' ? profileOpen : item.key === activeKey;
-              const accent = 'var(--accent)';
-              const muted = 'var(--muted)';
-
-              if (item.big) {
-                if (item.variant === 'search') {
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      aria-label={item.label || 'Buscar'}
-                      onClick={() => onNavChange(item.key)}
-                      className="tessy-search-fab"
-                    >
-                      {item.icon(true)}
-                    </button>
-                  );
-                }
-
-                if (item.label) {
-                  return (
-                    <button
-                      key={item.key}
-                      onClick={() => onNavChange(item.key)}
-                      className="tessy-create-cta"
-                      style={{
-                        minWidth: 118,
-                        height: 42,
-                        borderRadius: 999,
-                        background: 'var(--brand-gradient)',
-                        border: '1px solid rgba(255,255,255,0.72)',
-                        color: '#fff',
-                        cursor: 'pointer',
-                        marginTop: -12,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: '0 14px',
-                        fontSize: 11.5,
-                        fontWeight: 600,
-                        lineHeight: 1.05,
-                        textAlign: 'center',
-                        opacity: active ? 1 : 0.92,
-                        boxShadow: active
-                          ? '0 14px 28px rgba(245,130,32,0.32)'
-                          : '0 10px 22px rgba(245,130,32,0.22)',
-                      }}
-                    >
-                      {item.label}
-                    </button>
-                  );
-                }
-
-                return (
-                  <button
-                    key={item.key}
-                    onClick={() => onNavChange(item.key)}
-                    style={{
-                      width: 52, height: 52, borderRadius: '50%',
-                      background: 'transparent', border: 'none', cursor: 'pointer',
-                      marginTop: -18, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      filter: 'drop-shadow(0 8px 18px rgba(52,57,73,0.20))',
-                    }}
-                  >
-                    {item.icon(active)}
-                  </button>
-                );
-              }
-
-              return (
-                <button
-                  key={item.key}
-                  onClick={() => { if(item.key === 'profile')setProfileOpen(open=>!open); else {setProfileOpen(false);onNavChange(item.key);} }}
-                  aria-label={item.label}
-                  aria-expanded={item.key === 'profile' ? profileOpen : undefined}
-                  aria-current={active && item.key !== 'profile' ? 'page' : undefined}
-                  className="tessy-nav-btn"
-                  style={{
-                    background: active ? 'rgba(245,130,32,0.08)' : 'transparent',
-                    border: 'none',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 3,
-                    color: active ? accent : muted,
-                    padding: '6px 4px',
-                    borderRadius: 14,
-                    position: 'relative',
-                    minWidth: 0,
-                  }}
-                >
-                  {item.icon(active)}
-                  <span className="tessy-nav-label" style={{
-                    fontSize: 10,
-                    fontWeight: active ? 650 : 500,
-                    fontFamily: 'var(--font-sans)',
-                  }}>
-                    {item.label}
-                  </span>
-                </button>
-              );
+              return <button key={item.key} type="button" className={`tessy-nav-btn${active ? ' is-active' : ''}`}
+                aria-label={item.label} aria-current={active && item.key !== 'profile' ? 'page' : undefined}
+                aria-expanded={item.key === 'profile' ? profileOpen : undefined}
+                onClick={() => { if (item.key === 'profile') { setProfilePortal(profileMenuRef.current); setProfileOpen(open => !open); } else { setProfileOpen(false); onNavChange(item.key); } }}>
+                {item.icon(active)}<span className="tessy-nav-label">{item.label}</span>
+              </button>;
             })}
           </div>
-          <div style={{ display: 'flex', justifyContent: 'center', paddingBottom: 6 }}>
-            <div style={{ width: 108, height: 4, borderRadius: 999, background: 'rgba(30,36,51,0.12)' }} />
-          </div>
+
         </div>
       </nav>
 

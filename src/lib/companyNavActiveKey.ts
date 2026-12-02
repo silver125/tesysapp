@@ -1,6 +1,6 @@
-/** Mapeia abas internas (sem item na barra) para o destaque correto na navegação. */
+/** Internal routes stay under their user-facing workspace section. */
 export function companyNavActiveKey(tab: string): string {
-  if (tab === 'create' || tab === 'locations' || tab === 'representatives') return 'listings';
-  if (tab === 'courses') return 'events';
+  if (tab === 'locations' || tab === 'representatives') return 'company';
+  if (['create', 'courses', 'products', 'events'].includes(tab)) return 'listings';
   return tab;
 }

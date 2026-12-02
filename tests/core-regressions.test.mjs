@@ -8,7 +8,7 @@ import ts from 'typescript';
 
 // Compile just the pure modules into an isolated CommonJS directory; no database is contacted.
 const output = mkdtempSync(join(tmpdir(), 'tessy-regressions-'));
-for (const file of ['segments', 'geography', 'representatives', 'uiHelpers', 'commercialConnect', 'leadConnections', 'leadInsert', 'dbSchema', 'persistedUpdates', 'catalogRead', 'loginError']) {
+for (const file of ['segments', 'geography', 'representatives', 'uiHelpers', 'commercialConnect', 'leadConnections', 'leadInsert', 'dbSchema', 'persistedUpdates', 'catalogRead', 'loginError', 'catalogSearch', 'companyNavActiveKey']) {
   const source = readFileSync(new URL(`../src/lib/${file}.ts`, import.meta.url), 'utf8');
   const target = join(output, 'lib', `${file}.js`);
   mkdirSync(dirname(target), { recursive: true });
@@ -187,4 +187,18 @@ test('shortlist limits ten companies without allowing a large company to occupy 
   assert.equal(regions.selectContactShortlist(profiles,'AC').length,0);
   assert.equal(regions.selectContactShortlist(profiles.map(p=>({...p,whatsapp:''})),'SP').length,0);
   assert.equal(profiles.length,40);
+});
+
+const { matchesCatalogQuery } = require(join(output, 'lib/catalogSearch.js'));
+const { companyNavActiveKey } = require(join(output, 'lib/companyNavActiveKey.js'));
+test('catalog search matches accented words across fields and ignores conversational filler', () => {
+  assert.equal(matchesCatalogQuery('quero um curso de cardiologia online', 'Curso de Cardiologia', 'online'), true);
+  assert.equal(matchesCatalogQuery('solucao sao paulo', 'Solução para clínica', 'São Paulo'), true);
+  assert.equal(matchesCatalogQuery('cardiologia presencial', 'Cardiologia', 'online'), false);
+  assert.equal(matchesCatalogQuery('', 'Produto'), true);
+});
+test('company navigation keeps internal pages under the correct visible section', () => {
+  for (const tab of ['products','events','courses','create']) assert.equal(companyNavActiveKey(tab), 'listings');
+  for (const tab of ['locations','representatives']) assert.equal(companyNavActiveKey(tab), 'company');
+  assert.equal(companyNavActiveKey('leads'), 'leads');
 });

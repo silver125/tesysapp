@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { Package, CaretRight, X } from '@phosphor-icons/react';
 import { createPortal } from 'react-dom';
 
 /* ──────────────────────────────────────────────────────────────
@@ -71,6 +72,7 @@ export function FilterBar({ chips, active, onChange }: {
           <button
             key={value}
             type="button"
+            aria-pressed={isActive}
             onClick={() => onChange(value)}
             style={{
               flexShrink: 0,
@@ -158,45 +160,17 @@ export function MarketCard({
       onClick={onClick}
       className="tessy-market-card lift"
     >
-      <div style={{
-        position: 'relative',
-        width: '100%',
-        aspectRatio: aspect,
-        background: image
-          ? `url(${image}) center/cover`
-          : 'linear-gradient(145deg, rgba(245,130,32,0.16), rgba(91,143,232,0.22))',
-      }}>
-        {topLeft && (
-          <div style={{ position: 'absolute', left: 8, bottom: 8, display: 'flex', gap: 5 }}>{topLeft}</div>
-        )}
-        {topRight && (
-          <div style={{ position: 'absolute', right: 8, top: 8 }}>{topRight}</div>
-        )}
+      <div className="catalog-thumbnail" style={{ aspectRatio: aspect }}>
+        {image ? <img src={image} alt="" loading="lazy" /> : <Package size={32} weight="light" aria-hidden="true" />}
       </div>
-      <div style={{ padding: '10px 11px 13px', display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-        {(highlight || highlightStrike) && (
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-            {highlight && <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', lineHeight: 1.1 }}>{highlight}</span>}
-            {highlightStrike && <span style={{ fontSize: 11.5, color: 'var(--muted)', textDecoration: 'line-through' }}>{highlightStrike}</span>}
-          </div>
-        )}
-        <div style={{
-          fontSize: 13, fontWeight: 600, color: 'var(--ink)', lineHeight: 1.25,
-          overflow: 'hidden', textOverflow: 'ellipsis', display: '-webkit-box',
-          WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
-        }}>
-          {title}
-        </div>
-        {subtitle && (
-          <div style={{
-            fontSize: 11.5, color: 'var(--muted)', lineHeight: 1.25,
-            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          }}>
-            {subtitle}
-          </div>
-        )}
-        {tag && <div style={{ marginTop: 4 }}>{tag}</div>}
+      <div className="catalog-card-content">
+        {(topLeft || topRight) && <div className="catalog-card-labels">{topLeft}{topRight}</div>}
+        <strong className="catalog-card-title">{title}</strong>
+        {subtitle && <span className="catalog-card-subtitle">{subtitle}</span>}
+        {(highlight || highlightStrike) && <div className="catalog-card-price">{highlight}{highlightStrike && <del>{highlightStrike}</del>}</div>}
+        {tag && <span className="catalog-card-tag">{tag}</span>}
       </div>
+      <CaretRight className="catalog-card-arrow" size={18} aria-hidden="true" />
     </button>
   );
 }
@@ -258,50 +232,68 @@ export function SaveButton({ saved, onToggle }: { saved: boolean; onToggle: () =
   );
 }
 
+/* Keep nested sheets locked until the final dialog closes. */
+const sheetStack: HTMLDivElement[] = [];
+let sheetBackground: { root: HTMLElement | null; inert: boolean; overflow: string } | null = null;
+
 /* ── Bottom sheet (painel de detalhes do anúncio) ── */
-export function Sheet({ open, onClose, children }: {
+export function Sheet({ open, onClose, children, label = 'Detalhes' }: {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
+  label?: string;
 }) {
+  const dialog = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useEffect(() => { close.current = onClose; }, [onClose]);
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const element = dialog.current;
+    if (!element) return;
+    if (!sheetStack.length) {
+      const root = document.getElementById('root');
+      sheetBackground = { root, inert: root?.inert ?? false, overflow: document.body.style.overflow };
+      document.body.style.overflow = 'hidden';
+      if (root) root.inert = true;
+    }
+    const previousSheet = sheetStack.at(-1);
+    if (previousSheet) previousSheet.inert = true;
+    sheetStack.push(element);
+    element.focus();
+    function onKey(event: KeyboardEvent) {
+      if (sheetStack.at(-1) !== element) return;
+      if (event.key === 'Escape') { event.preventDefault(); close.current(); }
+      if (event.key !== 'Tab' || !dialog.current) return;
+      const elements = Array.from(dialog.current.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex="0"]')).filter(el => el.getClientRects().length > 0);
+      const first = elements[0]; const last = elements[elements.length - 1];
+      if (!first) { event.preventDefault(); return; }
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog.current)) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialog.current)) { event.preventDefault(); first.focus(); }
+    }
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      const index = sheetStack.indexOf(element);
+      if (index !== -1) sheetStack.splice(index, 1);
+      const top = sheetStack.at(-1);
+      if (top) top.inert = false;
+      else if (sheetBackground) {
+        document.body.style.overflow = sheetBackground.overflow;
+        if (sheetBackground.root) sheetBackground.root.inert = sheetBackground.inert;
+        sheetBackground = null;
+      }
+      if (previousFocus?.isConnected && !previousFocus.closest('[inert]')) previousFocus.focus();
+      else top?.focus();
+    };
   }, [open]);
-
   if (!open) return null;
-
   return createPortal(
-    <div
-      onClick={onClose}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 120,
-        background: 'rgba(15,18,30,0.45)', backdropFilter: 'blur(4px)',
-        display: 'flex', alignItems: 'flex-end', justifyContent: 'center',
-      }}
-    >
-      <div
-        onClick={e => e.stopPropagation()}
-        className="fade-up"
-        style={{
-          width: '100%', maxWidth: 480,
-          maxHeight: 'min(92dvh, calc(100dvh - env(safe-area-inset-top, 0px) - 8px))',
-          overflowY: 'auto',
-          background: 'var(--card)',
-          borderTopLeftRadius: 24, borderTopRightRadius: 24,
-          boxShadow: '0 -20px 60px rgba(15,18,30,0.30)',
-          paddingBottom: 'max(24px, env(safe-area-inset-bottom))',
-          WebkitOverflowScrolling: 'touch',
-        }}
-      >
-        <div style={{ position: 'sticky', top: 0, zIndex: 2, background: 'var(--card)', padding: '10px 0 6px', borderTopLeftRadius: 24, borderTopRightRadius: 24 }}>
-          <div style={{ width: 44, height: 4, borderRadius: 999, background: 'rgba(52,57,73,0.16)', margin: '0 auto' }} />
-        </div>
+    <div className="experience-sheet-overlay" onClick={onClose}>
+      <div ref={dialog} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onClick={event => event.stopPropagation()} className="experience-sheet">
+        <div className="experience-sheet-header"><span>{label}</span><button type="button" aria-label="Fechar painel" onClick={onClose}><X size={21} /></button></div>
         {children}
       </div>
-    </div>,
-    document.body,
+    </div>, document.body,
   );
 }

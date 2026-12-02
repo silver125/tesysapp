@@ -16,7 +16,7 @@ const COMPANY_STEPS: Step[] = [
     body: 'Informe suas marcas, área de atuação e regiões atendidas para aparecer na busca dos médicos.',
   },
   {
-    title: 'Médicos interessados aparecem na aba Médicos.',
+    title: 'Médicos interessados aparecem na área Contatos.',
     body: 'Quando clicam em interesse, você recebe o sinal com especialidade e contexto.',
   },
   {
@@ -58,7 +58,7 @@ const panelStyle: CSSProperties = {
   width: 'min(440px, 100%)',
   maxHeight: 'calc(100dvh - 36px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
   overflowY: 'auto',
-  borderRadius: 0,
+  borderRadius: 24,
   background: 'rgba(255,255,255,0.97)',
   border: '1px solid rgba(227,231,242,0.95)',
   boxShadow: '0 28px 90px rgba(52,57,73,0.22)',
@@ -68,7 +68,7 @@ const panelStyle: CSSProperties = {
 
 const primaryButton: CSSProperties = {
   height: 48,
-  borderRadius: 0,
+  borderRadius: 24,
   border: 'none',
   background: 'var(--accent)',
   color: '#fff',
@@ -80,7 +80,7 @@ const primaryButton: CSSProperties = {
 
 const secondaryButton: CSSProperties = {
   height: 48,
-  borderRadius: 0,
+  borderRadius: 24,
   border: '1px solid var(--line)',
   background: 'var(--chip)',
   color: 'var(--ink-2)',
@@ -158,7 +158,7 @@ function OnboardingShell({ children, onClose }: { children: ReactNode; onClose: 
             style={{
               width: 34,
               height: 34,
-              borderRadius: 0,
+              borderRadius: 24,
               border: '1px solid var(--line)',
               background: 'var(--chip)',
               color: 'var(--ink-2)',
@@ -256,7 +256,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
         <div style={{
           marginTop: 16,
           padding: '11px 12px',
-          borderRadius: 0,
+          borderRadius: 24,
           border: '1px solid rgba(232,69,69,0.22)',
           background: 'rgba(232,69,69,0.08)',
           color: 'var(--danger)',
@@ -286,7 +286,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
                     minHeight: 78,
                     padding: '13px 12px',
                     textAlign: 'left',
-                    borderRadius: 0,
+                    borderRadius: 24,
                     border: selected ? '1px solid var(--accent)' : '1px solid var(--line)',
                     background: selected ? 'rgba(245,130,32,0.08)' : '#fff',
                     color: selected ? 'var(--accent-ink)' : 'var(--ink-2)',
@@ -305,7 +305,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
           <div style={{
             marginTop: 14,
             padding: '12px 14px',
-            borderRadius: 0,
+            borderRadius: 24,
             background: 'rgba(246,248,255,0.94)',
             border: '1px solid var(--line)',
             color: 'var(--ink-2)',
@@ -321,7 +321,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
         <div style={{
           marginTop: 20,
           padding: 16,
-          borderRadius: 0,
+          borderRadius: 24,
           background: '#fff',
           border: '1px solid var(--line)',
           boxShadow: '0 12px 36px rgba(52,57,73,0.08)',
@@ -351,7 +351,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
                 width: '100%',
                 height: 48,
                 padding: '0 14px 0 44px',
-                borderRadius: 0,
+                borderRadius: 24,
                 border: '1.5px solid var(--line)',
                 background: 'var(--bg)',
                 color: 'var(--ink)',
@@ -374,7 +374,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
             gap: 12,
             alignItems: 'flex-start',
             padding: 15,
-            borderRadius: 0,
+            borderRadius: 24,
             border: '1px solid rgba(74,168,255,0.28)',
             background: '#fff',
             cursor: 'pointer',
@@ -405,7 +405,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
               gap: 9,
               alignItems: 'center',
               padding: '11px 13px',
-              borderRadius: 0,
+              borderRadius: 24,
               background: '#fff',
               border: '1px solid var(--line)',
               color: 'var(--ink-2)',
@@ -414,7 +414,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
               <span style={{
                 width: 7,
                 height: 7,
-                borderRadius: 0,
+                borderRadius: 24,
                 background: 'var(--accent)',
                 flexShrink: 0,
               }} />
@@ -433,7 +433,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
           ].map(([title, body]) => (
             <div key={title} style={{
               padding: '14px 15px',
-              borderRadius: 0,
+              borderRadius: 24,
               background: '#fff',
               border: '1px solid var(--line)',
             }}>
@@ -447,7 +447,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
       {current === 'pronto' && (
         <div style={{
           marginTop: 20,
-          borderRadius: 0,
+          borderRadius: 24,
           padding: 18,
           background: 'rgba(245,130,32,0.06)',
           border: '1px solid rgba(74,168,255,0.24)',
@@ -465,7 +465,7 @@ function DoctorOnboarding({ user, onComplete }: { user: User; onComplete: () => 
             {interests.slice(0, 4).map(item => (
               <span key={item} style={{
                 padding: '7px 10px',
-                borderRadius: 0,
+                borderRadius: 24,
                 border: '1px solid rgba(255,255,255,0.70)',
                 background: 'rgba(255,255,255,0.72)',
                 color: 'var(--accent-ink)',
@@ -577,7 +577,7 @@ function ProgressDots({ total, active, onClick }: { total: number; active: numbe
           aria-label={`Ir para passo ${index + 1}`}
           style={{
             height: 5,
-            borderRadius: 0,
+            borderRadius: 24,
             border: 'none',
             cursor: 'pointer',
             background: index <= active ? 'var(--accent)' : 'rgba(146,153,168,0.20)',

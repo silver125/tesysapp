@@ -1,6 +1,8 @@
+import { matchesCatalogQuery } from '../../lib/catalogSearch';
+import ActionRow from '../../components/ActionRow';
 import { filterLeadsForCatalog } from '../../lib/leadConnections';
 import RepresentativeWhatsapp from '../../components/RepresentativeWhatsapp';
-import { House, Package, Users, CalendarBlank, WhatsappLogo, ChatCircleDots, EnvelopeSimple, Trophy, ArrowRight, CaretDown } from '@phosphor-icons/react';
+import { House, Package, Users, CalendarBlank, WhatsappLogo, ChatCircleDots, EnvelopeSimple, Trophy, ArrowRight, CaretDown, MagnifyingGlass, UserCircle, GraduationCap, ArrowLeft } from '@phosphor-icons/react';
 import MarketScope from '../../components/MarketScope';
 import { medicalSegment, matchesSegment, normalized } from '../../lib/segments';
 import { BRAZIL_STATES, matchesGeography, stateAfterRegionChange } from '../../lib/geography';
@@ -39,7 +41,7 @@ import { fetchCompanyLogos } from '../../lib/companyBranding';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import type { Event, Product, Course, Lead, Location, User, LeadIntent, LeadItemType } from '../../types';
 
-type Tab = 'home' | 'products' | 'events' | 'representatives';
+type Tab = 'home' | 'products' | 'events' | 'representatives' | 'connections';
 type ScheduleLike = { date?: string | null; time?: string | null; start_date?: string | null; event_date?: string | null };
 type CompanyMatch = {
   id: string;
@@ -57,9 +59,9 @@ function includesQ(value: string | undefined | null, q: string) {
 
 const NAV_ITEMS: NavItem[] = [
   { key: 'home', label: 'Início', icon: active => <House size={23} weight={active ? 'fill' : 'regular'} /> },
-  { key: 'products', label: 'Produtos', icon: active => <Package size={23} weight={active ? 'fill' : 'regular'} /> },
-  { key: 'representatives', label: 'Representantes', icon: active => <Users size={23} weight={active ? 'fill' : 'regular'} /> },
-  { key: 'events', label: 'Eventos', icon: active => <CalendarBlank size={23} weight={active ? 'fill' : 'regular'} /> },
+  { key: 'search', label: 'Buscar', icon: () => <MagnifyingGlass size={23} /> },
+  { key: 'connections', label: 'Contatos', icon: active => <ChatCircleDots size={23} weight={active ? 'fill' : 'regular'} /> },
+  { key: 'profile', label: 'Perfil', icon: () => <UserCircle size={23} /> },
 ];
 
 const MONTHS_PT = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
@@ -213,7 +215,7 @@ export default function DoctorDashboard() {
   const courses = allCourses.filter(c => matchesSegment(c, segment) && matchesGeography([c.location ?? '', c.modality === 'online' ? 'online' : ''], macroRegion, stateFilter));
   const products = allProducts.filter(p => matchesSegment(p, segment) && matchesGeography(locations.filter(l => l.companyId === p.companyId).flatMap(l => [l.state ?? '', l.city ?? '']), macroRegion, stateFilter));
   const [tab, setTab] = useDashboardTab<Tab>('home', [
-    'home', 'products', 'events', 'representatives',
+    'home', 'products', 'events', 'representatives', 'connections',
   ] as const);
   const [search, setSearch] = useState('');
   const [evFilter, setEvFilter] = useState('all');
@@ -246,7 +248,7 @@ export default function DoctorDashboard() {
     return () => { cancelled = true; };
   }, [allProducts, allEvents, allCourses, locations, registeredReps]);
 
-  const [showInbox, setShowInbox] = useState(false);
+
   const connectionFeedback = useConnectionFeedback(user?.id);
   const q = search.toLowerCase();
   const doctorInterests = doctorInterestList(user);
@@ -316,8 +318,7 @@ export default function DoctorDashboard() {
     .filter(lead => lead.connectionStatus === 'requested');
 
   function scrollToPendingConnections() {
-    setTab('home');
-    setShowInbox(true);
+    setTab('connections');
     window.requestAnimationFrame(() => document.getElementById('pending-connections')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }
 
@@ -338,66 +339,66 @@ export default function DoctorDashboard() {
     <Layout
       wide={false}
       navItems={NAV_ITEMS}
-      activeKey={tab}
+      activeKey={['products', 'events', 'representatives'].includes(tab) ? 'search' : tab}
       onNavChange={goTab}
       notificationCount={pendingConnections.length}
       onNotificationClick={scrollToPendingConnections}
     >
 
-      {tab !== 'home' && <MarketScope segment={segment} region={macroRegion} state={stateFilter} onSegment={value => { setSelectedSegment(value); setOpenEvent(null); setOpenProduct(null); setOpenCourse(null); }} onRegion={value => { setMacroRegion(value); setStateFilter(stateAfterRegionChange(value, stateFilter)); }} onState={setStateFilter} />}
+      {tab !== 'home' && <button type="button" className="experience-back" onClick={() => openTab('home')}><ArrowLeft size={18} /> Voltar ao início</button>}
+      {tab !== 'home' && tab !== 'connections' && <MarketScope segment={segment} region={macroRegion} state={stateFilter} onSegment={value => { setSelectedSegment(value); setOpenEvent(null); setOpenProduct(null); setOpenCourse(null); }} onRegion={value => { setMacroRegion(value); setStateFilter(stateAfterRegionChange(value, stateFilter)); }} onState={setStateFilter} />}
 
 
-      {/* ── HOME ── */}
       {tab === 'home' && (
-        <div className="doctor-home">
-          <section className="doctor-welcome">
+        <div className="experience-home">
+          <section className="experience-start">
             <HomeGreeting />
-            <button className="doctor-primary" onClick={exploreRepresentatives}>
-              <ChatCircleDots size={23} aria-hidden="true" /><span>Encontrar representante</span><ArrowRight size={19} aria-hidden="true" />
-            </button>
-          </section>
-
-          <section className="doctor-contact-options" aria-labelledby="contact-options-title">
-            <div className="doctor-section-heading"><h2 id="contact-options-title">Com quem conversar</h2><button onClick={exploreRepresentatives}>Ver todos</button></div>
-            <p className="co-caption">{homeState === 'all' ? 'Escolha sua região em “Ver todos”.' : `Atendimento em ${homeState} · UF informada no seu perfil. Altere em “Ver todos”.`}</p>
-            {homeRepresentatives.length ? homeRepresentatives.map(rep => <article className="doctor-contact-option" key={rep.id}>
-              <div><strong>{representativeDisplayName(rep)}</strong><span>{rep.companyName}</span><small>{rep.specialty} · {rep.regionLabel}</small></div>
-              <RepresentativeWhatsapp rep={rep} />
-            </article>) : <p className="co-caption">Ainda não há contatos com WhatsApp nessa área. Veja outras regiões ou volte depois.</p>}
-
-          </section>
-
-          <section className="doctor-network" aria-labelledby="do-network-title">
-            <div className="doctor-section-heading"><h2 id="do-network-title">Explore suas conexões</h2></div>
-            <div className="doctor-network-grid">
-              <button onClick={() => openTab('representatives')}><Users size={22} /><strong>{representatives.length}</strong><span>Representantes</span></button>
-              <button onClick={scrollToPendingConnections}><EnvelopeSimple size={22} /><strong>{pendingConnections.length}</strong><span>Convites</span></button>
-              <button onClick={() => openTab('events')}><CalendarBlank size={22} /><strong>{upcomingEvents.length}</strong><span>Eventos</span></button>
+            <h1>O que você precisa<br className="desktop-break" /> hoje?</h1>
+            <p className="experience-subtitle">Escolha um caminho. A Tessy aproxima você de quem pode ajudar.</p>
+            <div className="experience-choices">
+              <ActionRow title="Falar com um representante" description="Encontre quem atende sua especialidade" icon={<Users size={25} />} tone="pink" onClick={exploreRepresentatives} />
+              <ActionRow title="Encontrar produtos" description="Soluções e tecnologias para sua prática" icon={<Package size={25} />} tone="blue" onClick={() => openTab('products')} />
+              <ActionRow title="Participar de eventos" description="Congressos, encontros e webinars" icon={<CalendarBlank size={25} />} tone="green" onClick={() => { setEvFilter('all'); openTab('events'); }} />
+              <ActionRow title="Aprender em workshops" description="Cursos e capacitações médicas" icon={<GraduationCap size={25} />} tone="purple" onClick={() => { setEvFilter('workshop'); openTab('events'); }} />
             </div>
+            <form className="experience-search" onSubmit={event => { event.preventDefault(); setSearchOpen(true); }}>
+              <MagnifyingGlass size={22} aria-hidden="true" />
+              <input aria-label="O que você procura?" value={globalQuery} onChange={event => setGlobalQuery(event.target.value)} placeholder="Busque produto, empresa ou evento" />
+              <button aria-label="Buscar na Tessy" type="submit"><ArrowRight size={22} /></button>
+            </form>
           </section>
-
-          {(pendingConnections.length > 0 || showInbox) && <section className="doctor-inbox" aria-labelledby="do-requests-title">
-            <div className="doctor-section-heading"><h2 id="do-requests-title">Convites para você</h2></div>
-            <PendingConnectionsInbox leads={pendingConnections} />
-          </section>}
-
-          {homeFeed.length > 0 && <section className="doctor-discover" aria-labelledby="doctor-discover-title">
-            <div className="doctor-section-heading"><h2 id="doctor-discover-title">Na sua especialidade</h2><button onClick={() => openTab('products')}>Explorar <ArrowRight size={14} /></button></div>
+          <aside className="experience-aside">
+            {pendingConnections.length > 0 && <ActionRow title="Empresas querem falar com você" description="Você decide quem pode acessar seu contato" icon={<EnvelopeSimple size={25} />} badge={pendingConnections.length} onClick={scrollToPendingConnections} />}
+            <section className="experience-panel">
+              <div className="experience-heading"><h2>Encontre seu próximo contato</h2><Users size={22} aria-hidden="true" /></div>
+              <p className="experience-muted">{segment || 'Sua especialidade'} · {homeState === 'all' ? 'Todo o Brasil' : homeState}</p>
+              {homeRepresentatives.length ? homeRepresentatives.slice(0, 2).map(rep => <article className="experience-person" key={rep.id}>
+                <div className="experience-person__head"><RepAvatar rep={rep} size={44} /><div><h3>{representativeDisplayName(rep)}</h3><p>{rep.companyName}</p></div></div>
+                <p className="experience-muted">{rep.specialty} · {rep.regionLabel}</p>
+                <RepresentativeWhatsapp rep={rep} />
+              </article>) : <div className="experience-empty"><p>Ainda não há representantes disponíveis para este perfil.</p><p>Explore outras especialidades ou regiões.</p></div>}
+              <button className="experience-text-button" onClick={exploreRepresentatives}>Ver representantes <ArrowRight size={17} /></button>
+            </section>
+            <button className="experience-help" onClick={openHelp}><span>Primeira vez por aqui?</span><strong>Veja como a Tessy funciona <ArrowRight size={17} /></strong></button>
+          </aside>
+          {homeFeed.length > 0 && <section className="experience-discover">
+            <div className="experience-heading"><h2>Explore na sua especialidade</h2><button className="experience-text-button" onClick={() => openTab('products')}>Ver produtos <ArrowRight size={17} /></button></div>
             <HomeCarousel>{homeFeed.slice(0, 3).map(item => <HomeFeedCard key={homeFeedKey(item)} item={item} onOpenProduct={setOpenProduct} onOpenEvent={setOpenEvent} onOpenCourse={setOpenCourse} />)}</HomeCarousel>
           </section>}
-          <details className="doctor-secondary"><summary>Meus contatos</summary>
-          <ConnectionHistory leads={doctorLeads} feedback={connectionFeedback.items} loading={connectionFeedback.loading} error={connectionFeedback.error} onReload={connectionFeedback.reload} onOpen={company=>openTab('representatives',company)} />
-          </details>
-          <details className="doctor-secondary"><summary>Minha atividade na Tessy</summary><DoctorPointsBar points={user?.points ?? 0} connections={countApprovedConnections(doctorLeads)} /></details>
-
         </div>
       )}
+      {tab === 'connections' && <div className="experience-connections">
+        <header className="experience-page-header"><h1>Seus contatos</h1><p>Acompanhe seus interesses e escolha com quem conversar.</p></header>
+        <section className="experience-panel" id="pending-connections"><h2>Pedidos de contato</h2><p className="experience-muted">Seu WhatsApp só é compartilhado com sua autorização.</p><PendingConnectionsInbox leads={pendingConnections} /></section>
+        <section className="experience-panel"><h2>Empresas que você conheceu</h2><ConnectionHistory leads={doctorLeads} feedback={connectionFeedback.items} loading={connectionFeedback.loading} error={connectionFeedback.error} onReload={connectionFeedback.reload} onOpen={company => openTab('representatives', company)} /></section>
+        <details className="experience-details"><summary>Minha atividade na Tessy</summary><DoctorPointsBar points={user?.points ?? 0} connections={countApprovedConnections(doctorLeads)} /></details>
+      </div>}
 
       {/* ── EVENTS ── */}
       {tab === 'events' && (
         <div>
           <MarketHead title="Eventos" subtitle="Congressos, simpósios e workshops." count={events.length + courses.length} countWord="atividade" />
-          <SearchBar value={search} onChange={setSearch} placeholder="Buscar eventos ou workshops..." />
+          <SearchBar value={search} onChange={setSearch} placeholder="Evento ou workshop" />
           <FilterBar
             chips={[['all','Todos'],['congresso','Congresso'],['workshop','Workshop'],['online','Online']]}
             active={evFilter} onChange={setEvFilter}
@@ -418,7 +419,7 @@ export default function DoctorDashboard() {
       {tab === 'products' && (
         <div>
           <MarketHead title="Produtos" subtitle="Toque para ver detalhes e falar com o representante." count={products.length} countWord="produto" />
-          <SearchBar value={search} onChange={setSearch} placeholder="Buscar produto, empresa ou representante..." />
+          <SearchBar value={search} onChange={setSearch} placeholder="Produto ou empresa" />
           <FilterBar chips={productChips} active={productFilter} onChange={setProductFilter} />
           {filtProducts.length === 0
             ? <Empty
@@ -463,6 +464,8 @@ export default function DoctorDashboard() {
         onClose={() => { setSearchOpen(false); setGlobalQuery(''); }}
         companies={companyMatches}
         events={events}
+        courses={courses}
+        onOpenCourse={course => { setSearchOpen(false); setOpenCourse(course); }}
         products={rankedProducts}
         representatives={representatives}
         onOpenCompany={name => { setSearchOpen(false); openTab('representatives', name); }}
@@ -503,7 +506,7 @@ function productCategoryChips(products: Product[]): [string, string][] {
 function HomeGreeting() {
   const { user } = useAuth();
   const name = user?.name?.trim().split(/\s+/)[0] || 'doutor(a)';
-  return <><h1>Olá, {name}</h1><p>Encontre um representante e converse sobre o que você busca.</p></>;
+  return <p className="experience-greeting">Olá, {name}</p>;
 }
 
 function DoctorPointsBar({
@@ -1449,6 +1452,8 @@ function GlobalSearchSheet({
   onClose,
   companies,
   events,
+  courses,
+  onOpenCourse,
   products,
   representatives,
   onOpenCompany,
@@ -1462,6 +1467,8 @@ function GlobalSearchSheet({
   onClose: () => void;
   companies: CompanyMatch[];
   events: Event[];
+  courses: Course[];
+  onOpenCourse: (course: Course) => void;
   products: Product[];
   representatives: RepresentativeProfile[];
   onOpenCompany: (name: string) => void;
@@ -1470,16 +1477,15 @@ function GlobalSearchSheet({
   onOpenRep: (name: string) => void;
 }) {
   const q = query.trim().toLowerCase();
-  const companyHits = companies.filter(co => !q || includesQ(co.name, q)).slice(0, 4);
-  const eventHits = events.filter(e => !q || includesQ(e.title, q) || includesQ(e.companyName, q)).slice(0, 4);
-  const productHits = products.filter(p => !q || includesQ(p.name, q) || includesQ(p.companyName, q)).slice(0, 4);
-  const repHits = representatives.filter(r =>
-    !q || includesQ(r.companyName, q) || includesQ(r.repLabel, q) || includesQ(r.specialty, q),
-  ).slice(0, 4);
-  const empty = companyHits.length + eventHits.length + productHits.length + repHits.length === 0;
+  const companyHits = companies.filter(co => matchesCatalogQuery(q, co.name)).slice(0, 4);
+  const eventHits = events.filter(e => matchesCatalogQuery(q, e.title, e.companyName, e.category, e.description, e.location, 'evento eventos')).slice(0, 4);
+  const courseHits = courses.filter(c => matchesCatalogQuery(q, c.title, c.companyName, c.description, c.modality, 'curso workshop')).slice(0, 4);
+  const productHits = products.filter(p => matchesCatalogQuery(q, p.name, p.companyName, p.category, p.description)).slice(0, 4);
+  const repHits = representatives.filter(r => matchesCatalogQuery(q, r.companyName, r.repLabel, r.specialty, r.regionLabel, 'representante')).slice(0, 4);
+  const empty = companyHits.length + eventHits.length + productHits.length + repHits.length + courseHits.length === 0;
 
   return (
-    <Sheet open={open} onClose={onClose}>
+    <Sheet open={open} onClose={onClose} label="Buscar na Tessy">
       <div style={{ padding: '4px 16px 20px' }}>
         <div style={{ fontSize: 18, fontWeight: 650, color: 'var(--accent-ink)', marginBottom: 12 }}>
           Buscar na Tessy
@@ -1530,6 +1536,7 @@ function GlobalSearchSheet({
                 ))}
               </div>
             )}
+            {courseHits.length > 0 && <div className="tessy-global-search__group"><h3 className="tessy-global-search__group-title">Cursos e workshops</h3>{courseHits.map(course => <button key={course.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenCourse(course)}><strong>{course.title}</strong><span>{course.companyName} · {modalityText(course.modality)}</span></button>)}</div>}
             {repHits.length > 0 && (
               <div className="tessy-global-search__group">
                 <div className="tessy-global-search__group-title">Contatos</div>
@@ -1560,6 +1567,7 @@ function SearchBar({ value, onChange, placeholder }: { value: string; onChange: 
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-label={placeholder || "Buscar na Tessy"}
       />
     </div>
   );
