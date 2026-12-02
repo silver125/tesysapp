@@ -17,7 +17,7 @@ body .tessy-app-shell .tessy-app-main:not([data-section="home"]) { max-width: 82
 body .tessy-app-bottom-nav { padding: 0 16px 16px; }
 body .tessy-app-bottom-nav__inner { width: 100%; max-width: 520px; border: 1px solid #e5ece8; border-radius: 24px; background: rgba(255,255,255,.97); box-shadow: 0 8px 36px rgba(25,56,43,.1); padding: 5px 8px calc(5px + env(safe-area-inset-bottom)); }
 body .tessy-app-shell .tessy-app-nav-inner { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); max-width: none; padding: 0; gap: 4px; }
-body .tessy-app-shell .tessy-nav-btn { border: 0; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-width: 0; height: 60px; gap: 5px; background: transparent; color: #63756e; cursor: pointer; padding: 6px 0; }
+body .tessy-app-shell .tessy-nav-btn { border: 0; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-width: 0; max-width: none; height: 60px; gap: 5px; background: transparent; color: #63756e; cursor: pointer; padding: 6px 0; }
 body .tessy-app-shell .tessy-nav-btn.is-active { color: #075e45; background: #e9f4ee; }
 body .tessy-app-shell .tessy-nav-label { font-size: 11px !important; line-height: 1.2; font-weight: 600; }
 body .tessy-app-shell .tessy-nav-btn > svg { width: 23px; height: 23px; flex: 0 0 23px; }
@@ -170,4 +170,12 @@ body .tessy-app-shell .tessy-market-card .catalog-thumbnail { width: 94px; heigh
  .experience-subtitle { margin: 14px 0 22px; }
  .experience-choices .action-row { min-height: 76px; }
  .experience-choices .action-row__icon { width: 54px; height: 54px; flex-basis: 54px; }
+}
+/* On wide screens, navigation belongs beside the brand rather than over content. */
+@media (min-width: 1000px) {
+ body .tessy-app-bottom-nav { top: 12px; bottom: auto; padding: 0; }
+ body .tessy-app-bottom-nav__inner { max-width: 520px; padding: 4px 6px; box-shadow: none; background: #fff; border-radius: 20px; }
+ body .tessy-app-shell .tessy-nav-btn { height: 48px; flex-direction: row; gap: 8px; padding: 6px 8px; border-radius: 15px; }
+ body .tessy-app-shell .tessy-nav-label { font-size: 12px !important; }
+ body .tessy-app-shell .tessy-app-main { padding-bottom: 64px; }
 }

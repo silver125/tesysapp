@@ -17,13 +17,13 @@ Implementação: componentes reais em prévia local com dados fictícios identif
 - Captura do catálogo final: `/Users/Silvio/Documents/Codex/2026-12-01/tes/work/catalog-final.png`.
 - Inícios finais: `/Users/Silvio/Documents/Codex/2026-12-01/tes/outputs/tessy-medico-celular.png`, `tessy-medico-desktop.png`, `tessy-empresa-celular.png`, `tessy-empresa-desktop.png` no mesmo diretório.
 
-Viewports CSS: 390 × 844 e 1280 × 900; verificação adicional a 320 × 740. Captura mobile retornada pelo navegador: 375 × 812 px; desktop: 1265 × 890 px. O navegador reduz a captura em relação ao viewport solicitado. O recorte da referência (1425,245)-(1955,1320) foi reduzido proporcionalmente para 390 px de largura; comparação de direção visual, sem reivindicar equivalência pixel a pixel. Moldura física e notch não são componentes do app web. Estado comparado: início sem diálogo aberto; resultados em lista. Conteúdo, idioma e quantidade de opções diferem intencionalmente.
+Viewports CSS: 390 × 844, 1280 × 900 e 1280 × 720; verificação adicional a 320 × 740. Captura mobile retornada pelo navegador: 375 × 812 px; desktop final: 1265 × 712 px. O navegador reduz a captura em relação ao viewport solicitado. O recorte da referência (1425,245)-(1955,1320) foi reduzido proporcionalmente para 390 px de largura; comparação de direção visual, sem reivindicar equivalência pixel a pixel. Moldura física e notch não são componentes do app web. Estado comparado: início sem diálogo aberto; resultados em lista. Conteúdo, idioma e quantidade de opções diferem intencionalmente.
 
 ## Superfícies de fidelidade
 
 - Tipografia: Helvetica Neue/Helvetica/Arial, próxima da sans da referência. Pergunta principal com hierarquia forte, rótulos explícitos e descrição menor. A referência não identifica a família original. Quebras de texto verificadas nos dois tamanhos principais.
 - Espaçamento: escolhas em linhas arredondadas, ícones circulares pastel, respiro entre ações. No desktop, duas colunas distribuem descoberta e próximos contatos. Navegação persistente com quatro destinos.
-- Cores: superfície branca/verde muito claro; ação principal verde escuro; ícones rosa, azul, verde e violeta. Marca Tessy preservada.
+- Cores: superfície branca/verde muito claro; ação principal verde escuro; ícones rosa, azul, verde e violeta. Símbolo Tessy preservado; sufixo verde .app removido conforme pedido.
 - Imagens: imagens reais do catálogo continuam sendo utilizadas. Publicação sem foto usa ícone de categoria, sem inventar produto ou empresa. Fotos de eventos da referência não pertencem ao catálogo e não foram copiadas. Ícones da biblioteca Phosphor.
 - Conteúdo: tarefas em português, confirmação e falha explícitas, contatos condicionados à autorização. Sem percentuais fictícios de compatibilidade, vendas ou datas de cursos inferidas.
 
@@ -35,6 +35,8 @@ Viewports CSS: 390 × 844 e 1280 × 900; verificação adicional a 320 × 740. C
 4. P2: detalhes sem controle de foco/fechamento explícito. Adicionados botão de fechar, Escape, ciclo de Tab, restauração de foco e pilha de diálogos; ações do fundo ficam inativas enquanto o diálogo está aberto.
 5. P2: cursos sem instrutor exibiam `undefined`; cursos sem data ganhavam data presumida. Agora mostram valores a confirmar.
 6. P2: barra de publicação em portal não recebia a regra responsiva. Corrigido seletor para o portal no body.
+
+7. P2: em janelas desktop de 720 px de altura, a navegação inferior cobria parcialmente a ação de publicar. Acima de 1000 px de largura, a navegação agora fica no topo, com rótulos completos. Barra inferior preservada no celular. Evidência: capturas desktop finais.
 
 Sem P0/P1/P2 pendentes nos fluxos revisados.
 
@@ -49,7 +51,9 @@ Sem P0/P1/P2 pendentes nos fluxos revisados.
 - Console: nenhuma mensagem de erro na sessão final limpa. Uma sessão anterior durante HMR registrou duplicação de createRoot do harness local; não está no código de produção.
 - Build TypeScript/Vite e ESLint aprovados. 40 testes automatizados aprovados, incluindo busca, navegação, isolamento de empresas, contatos, consentimento, segmentação e email.
 
-Limites: fluxos autenticados exercitados com contexto local controlado. Não foi efetuado login com credenciais reais nem envio de WhatsApp. Permanecem avisos de build sobre tamanho do pacote principal e base Browserslist antiga; os dois painéis agora carregam separadamente. Não constitui teste de usabilidade com pessoas leigas.
+Produção: navegação Início → Empresa → Início validada com a sessão empresarial já existente no navegador, sem erros de console e sem alterações de dados.
+
+Limites: ações de gravação exercitadas com contexto local controlado. Não houve novo login com credenciais reais nem envio de WhatsApp. Permanecem avisos de build sobre tamanho do pacote principal e base Browserslist antiga; os dois painéis agora carregam separadamente. Não constitui teste de usabilidade com pessoas leigas.
 
 ## Conferência de implementação
 

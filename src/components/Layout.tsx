@@ -73,7 +73,7 @@ export default function Layout({ children, navItems, activeKey, onNavChange, not
           <button type="button" className="tessy-app-brand" aria-label="Tessy · Voltar ao início" onClick={() => onNavChange('home')}>
             <TessyMark size={30} />
             <span className="tessy-app-brand__name">
-              Tessy<span className="tessy-app-brand__dot">.app</span>
+              Tessy
             </span>
           </button>
 
