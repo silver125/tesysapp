@@ -237,7 +237,8 @@ const sheetStack: HTMLDivElement[] = [];
 let sheetBackground: { root: HTMLElement | null; inert: boolean; overflow: string } | null = null;
 
 /* ── Bottom sheet (painel de detalhes do anúncio) ── */
-export function Sheet({ open, onClose, children, label = 'Detalhes' }: {
+export function Sheet({ open, onClose, children, label = 'Detalhes', centered = false }: {
+  centered?: boolean;
   open: boolean;
   onClose: () => void;
   children: ReactNode;
@@ -260,7 +261,8 @@ export function Sheet({ open, onClose, children, label = 'Detalhes' }: {
     const previousSheet = sheetStack.at(-1);
     if (previousSheet) previousSheet.inert = true;
     sheetStack.push(element);
-    element.focus();
+    const field = centered ? element.querySelector<HTMLInputElement>('input[type="search"]') : null;
+    (field ?? element).focus({ preventScroll: true });
     function onKey(event: KeyboardEvent) {
       if (sheetStack.at(-1) !== element) return;
       if (event.key === 'Escape') { event.preventDefault(); close.current(); }
@@ -286,10 +288,10 @@ export function Sheet({ open, onClose, children, label = 'Detalhes' }: {
       if (previousFocus?.isConnected && !previousFocus.closest('[inert]')) previousFocus.focus();
       else top?.focus();
     };
-  }, [open]);
+  }, [open, centered]);
   if (!open) return null;
   return createPortal(
-    <div className="experience-sheet-overlay" onClick={onClose}>
+    <div className={centered ? "experience-sheet-overlay experience-sheet-overlay--center" : "experience-sheet-overlay"} onClick={onClose}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onClick={event => event.stopPropagation()} className="experience-sheet">
         <div className="experience-sheet-header"><span>{label}</span><button type="button" aria-label="Fechar painel" onClick={onClose}><X size={21} /></button></div>
         {children}

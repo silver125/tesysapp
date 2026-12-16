@@ -60,13 +60,13 @@ export default function CompanyOverview(props: CompanyOverviewProps) {
         {error && <p role="alert" className="experience-feedback is-error">{error}</p>}
         {notice && <p role="status" className="experience-feedback">{notice}</p>}
         {priority.length ? priority.map(lead => <article className="experience-person" key={lead.id}>
-          <div className="experience-person__head"><span className="experience-avatar" aria-hidden="true"><Users size={23} /></span><div><h3>{lead.doctorName || 'Médico interessado'}</h3><p>{lead.doctorSpecialty || 'Especialidade não informada'}</p></div></div>
+          <div className="experience-person__head">{lead.doctorAvatarUrl ? <img className="contact-photo" src={lead.doctorAvatarUrl} alt="" /> : <span className="experience-avatar" aria-hidden="true"><Users size={23} /></span>}<div><h3>{lead.doctorName || 'Médico interessado'}</h3><p>{lead.doctorSpecialty || 'Especialidade não informada'}</p></div></div>
           <p className="experience-interest">Interesse em <strong>{lead.itemName}</strong></p>
           <button className="experience-primary" disabled={pendingIds.includes(lead.id)} onClick={() => void request(lead)}>{pendingIds.includes(lead.id) ? 'Aguarde…' : lead.contactConsentAt ? 'Aceitar e abrir WhatsApp' : 'Pedir autorização de contato'}<ArrowRight size={18} /></button>
         </article>) : approved.length ? <div className="experience-empty"><CheckCircle size={32} /><h3>Nenhum novo interesse pendente</h3><p>Você já tem contatos liberados. Continue pelo WhatsApp quando fizer sentido.</p><button className="experience-primary" onClick={() => onConnections('approved')}><WhatsappLogo size={21} /> Ver contatos liberados</button></div> : <div className="experience-empty"><Storefront size={34} /><h3>{published ? 'Sua vitrine está pronta' : 'Apresente sua primeira solução'}</h3><p>{published ? 'Quando um médico se interessar, você verá aqui o que ele procura.' : 'Publique um produto, evento ou curso para que os médicos conheçam sua empresa.'}</p><button className="experience-primary" onClick={published ? () => onManage('listings') : onPublish}>{published ? 'Ver minhas publicações' : 'Criar primeira publicação'}<ArrowRight size={18} /></button></div>}
         {priority.length > 0 && <button className="experience-text-button" onClick={() => onConnections('none')}>Ver todos os novos interesses <ArrowRight size={17} /></button>}
       </section>
-      {props.representativeCount === 0 && <ActionRow title="Quem representa sua empresa?" description="Adicione sua equipe para receber contatos" icon={<Users size={24} />} tone="pink" onClick={() => onManage('representatives')} />}
+      {props.representativeCount === 0 && <ActionRow photo="/catalogo/representantes.jpg" title="Quem representa sua empresa?" description="Adicione sua equipe para receber contatos" icon={<Users size={24} />} tone="pink" onClick={() => onManage('representatives')} />}
     </aside>
   </div>;
 }

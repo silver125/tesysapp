@@ -1,3 +1,5 @@
+import { catalogPhoto } from '../../lib/catalogPhoto';
+import { useSearchParams } from 'react-router-dom';
 import { House, ChatCircleDots, SquaresFour, Storefront, ArrowLeft } from '@phosphor-icons/react';
 import CompanyWorkspace from '../../components/company/CompanyWorkspace';
 import { eventCapacityError } from '../../lib/persistedUpdates';
@@ -368,7 +370,11 @@ export default function CompanyDashboard() {
   const [createSkipType, setCreateSkipType] = useState(false);
   const companyInfo = { id: user?.id ?? '', name: user?.company ?? user?.name ?? '', whatsapp: user?.whatsapp, segment: medicalSegment(user?.specialty) };
   const newLeadsCount = myLeads.filter(lead => (lead.connectionStatus ?? 'none') === 'none').length;
-  const [connectionFilter, setConnectionFilter] = useState<ConnectionFilter>('all');
+  const [params] = useSearchParams();
+  const connectionFilter = connectionStages.find(stage => stage.key === params.get('stage'))?.key ?? 'all';
+  function showContacts(filter: ConnectionFilter) {
+    setTab('leads', filter);
+  }
 
   useEffect(() => {
     if (!deleteError) return;
@@ -377,12 +383,10 @@ export default function CompanyDashboard() {
   }, [deleteError]);
 
   function goToLeadsTab() {
-    setConnectionFilter('none');
-    setTab('leads');
+    showContacts('none');
   }
 
   function goTab(k: string) {
-    if (k === 'leads') setConnectionFilter('all');
     if (k === 'create') {
       setCreateSkipType(false);
       setCreateAsPartnership(false);
@@ -479,7 +483,7 @@ export default function CompanyDashboard() {
           courses={myCourses}
           representativeCount={myReps.length}
           locationCount={myLocations.length}
-          onConnections={filter => { setConnectionFilter(filter); setTab('leads'); }}
+          onConnections={showContacts}
           onPublish={openPublishChooser}
           onManage={setTab}
           onEvent={setOpenEventId}
@@ -597,7 +601,7 @@ export default function CompanyDashboard() {
       {tab === 'leads' && (
         <LeadInbox
           statusFilter={connectionFilter}
-          onStatusFilterChange={setConnectionFilter}
+          onStatusFilterChange={showContacts}
           leads={myLeads}
           onRequestConnection={requestConnection}
           onStartPublishing={() => openCreate('product')}
@@ -1508,7 +1512,7 @@ function EventCompactCard({ ev, interestedCount, onOpen }: {
   const dateParts = eventDateParts(ev.date);
   return (
     <MarketCard
-      image={visualImage(ev.imageUrl)}
+      image={catalogPhoto(ev)}
       topLeft={<PhotoBadge color="var(--accent)">{dateParts.day} {dateParts.month}</PhotoBadge>}
       topRight={interestedCount > 0 ? <PhotoBadge color="#1EA97C">{interestedCount} interessados</PhotoBadge> : undefined}
       title={ev.title}
@@ -1523,7 +1527,7 @@ function ProductCompactCard({ product, onOpen }: { product: Product; onOpen: () 
   const isPartnership = product.listingType === 'partnership';
   return (
     <MarketCard
-      image={visualImage(product.imageUrl)}
+      image={catalogPhoto(product)}
       topLeft={<PhotoBadge color={isPartnership ? 'var(--accent)' : 'var(--accent-ink)'}>
         {isPartnership ? 'Parceria' : 'Produto'}
       </PhotoBadge>}
@@ -1539,7 +1543,7 @@ function CourseCompactCard({ course, onOpen }: { course: Course; onOpen: () => v
   const displayDate = courseDisplayDate(course);
   return (
     <MarketCard
-      image={visualImage(course.imageUrl)}
+      image={catalogPhoto(course)}
       topLeft={<PhotoBadge color="var(--accent)">{modalityLabel(course.modality)}</PhotoBadge>}
       title={course.title}
       subtitle={[course.instructor || 'Instrutor a confirmar', displayDate ? fmt(displayDate) : 'Data a confirmar'].join(' · ')}
@@ -1565,7 +1569,7 @@ function EventCardCompany({ ev, interestedCount, onDelete, onEdit, onViewInteres
       <div style={{
         height: 72,
         padding: 12,
-        background: cardPhotoBackground(ev.imageUrl),
+        background: cardPhotoBackground(catalogPhoto(ev)),
       }}>
         <span style={{
           padding: '5px 9px',

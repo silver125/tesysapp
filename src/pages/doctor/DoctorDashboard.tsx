@@ -1,3 +1,4 @@
+import { catalogPhoto } from '../../lib/catalogPhoto';
 import { matchesCatalogQuery } from '../../lib/catalogSearch';
 import ActionRow from '../../components/ActionRow';
 import { filterLeadsForCatalog } from '../../lib/leadConnections';
@@ -276,7 +277,7 @@ export default function DoctorDashboard() {
     const matchQ = !q || includesQ(p.name, q) || includesQ(p.companyName, q);
     const matchCat = productFilter === 'all' || includesQ(p.category, productFilter);
     return matchQ && matchCat;
-  });
+  }).sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
   const homeEvents = upcomingEvents
     .filter(e => !q || includesQ(e.title, q) || includesQ(e.companyName, q));
   const homeWorkshops = courses.filter(c => !q || includesQ(c.title, q) || includesQ(c.companyName, q));
@@ -317,9 +318,11 @@ export default function DoctorDashboard() {
   const pendingConnections = filterLeadsForCatalog(doctorLeads, { events, products, courses, representatives })
     .filter(lead => lead.connectionStatus === 'requested');
 
+  const [inboxVersion, setInboxVersion] = useState(0);
   function scrollToPendingConnections() {
+    setInboxVersion(version => version + 1);
     setTab('connections');
-    window.requestAnimationFrame(() => document.getElementById('pending-connections')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+
   }
 
   function openTab(k: Tab, nextSearch = '') {
@@ -332,6 +335,7 @@ export default function DoctorDashboard() {
       setSearchOpen(true);
       return;
     }
+    if (inboxVersion) setInboxVersion(0);
     openTab(k as Tab);
   }
 
@@ -345,7 +349,7 @@ export default function DoctorDashboard() {
       onNotificationClick={scrollToPendingConnections}
     >
 
-      {tab !== 'home' && <button type="button" className="experience-back" onClick={() => openTab('home')}><ArrowLeft size={18} /> Voltar ao início</button>}
+      {tab !== 'home' && <button type="button" className={tab === 'connections' ? 'experience-back contacts-back' : 'experience-back'} onClick={() => openTab('home')}><ArrowLeft size={18} /> Voltar ao início</button>}
       {tab !== 'home' && tab !== 'connections' && <MarketScope segment={segment} region={macroRegion} state={stateFilter} onSegment={value => { setSelectedSegment(value); setOpenEvent(null); setOpenProduct(null); setOpenCourse(null); }} onRegion={value => { setMacroRegion(value); setStateFilter(stateAfterRegionChange(value, stateFilter)); }} onState={setStateFilter} />}
 
 
@@ -355,17 +359,17 @@ export default function DoctorDashboard() {
             <HomeGreeting />
             <h1>O que você precisa<br className="desktop-break" /> hoje?</h1>
             <p className="experience-subtitle">Escolha um caminho. A Tessy aproxima você de quem pode ajudar.</p>
-            <div className="experience-choices">
-              <ActionRow title="Falar com um representante" description="Encontre quem atende sua especialidade" icon={<Users size={25} />} tone="pink" onClick={exploreRepresentatives} />
-              <ActionRow title="Encontrar produtos" description="Soluções e tecnologias para sua prática" icon={<Package size={25} />} tone="blue" onClick={() => openTab('products')} />
-              <ActionRow title="Participar de eventos" description="Congressos, encontros e webinars" icon={<CalendarBlank size={25} />} tone="green" onClick={() => { setEvFilter('all'); openTab('events'); }} />
-              <ActionRow title="Aprender em workshops" description="Cursos e capacitações médicas" icon={<GraduationCap size={25} />} tone="purple" onClick={() => { setEvFilter('workshop'); openTab('events'); }} />
-            </div>
             <form className="experience-search" onSubmit={event => { event.preventDefault(); setSearchOpen(true); }}>
               <MagnifyingGlass size={22} aria-hidden="true" />
-              <input aria-label="O que você procura?" value={globalQuery} onChange={event => setGlobalQuery(event.target.value)} placeholder="Busque produto, empresa ou evento" />
+              <input aria-label="O que você procura?" value={globalQuery} onChange={event => setGlobalQuery(event.target.value)} placeholder="Buscar na Tessy" />
               <button aria-label="Buscar na Tessy" type="submit"><ArrowRight size={22} /></button>
             </form>
+            <div className="experience-choices">
+              <ActionRow photo="/catalogo/representantes.jpg" title="Encontrar representantes" description="Veja quem atende sua especialidade" icon={<Users size={25} />} tone="pink" onClick={exploreRepresentatives} />
+              <ActionRow photo="/catalogo/produtos.jpg" title="Novos produtos no mercado" description="Soluções e tecnologias para sua prática" icon={<Package size={25} />} tone="blue" onClick={() => { setProductFilter('all'); openTab('products'); }} />
+              <ActionRow photo="/catalogo/congresso.jpg" title="Participar de eventos" description="Congressos, encontros e webinars" icon={<CalendarBlank size={25} />} tone="green" onClick={() => { setEvFilter('all'); openTab('events'); }} />
+              <ActionRow photo="/catalogo/workshop.jpg" title="Aprender em workshops" description="Cursos e capacitações médicas" icon={<GraduationCap size={25} />} tone="purple" onClick={() => { setEvFilter('workshop'); openTab('events'); }} />
+            </div>
           </section>
           <aside className="experience-aside">
             {pendingConnections.length > 0 && <ActionRow title="Empresas querem falar com você" description="Você decide quem pode acessar seu contato" icon={<EnvelopeSimple size={25} />} badge={pendingConnections.length} onClick={scrollToPendingConnections} />}
@@ -382,15 +386,28 @@ export default function DoctorDashboard() {
             <button className="experience-help" onClick={openHelp}><span>Primeira vez por aqui?</span><strong>Veja como a Tessy funciona <ArrowRight size={17} /></strong></button>
           </aside>
           {homeFeed.length > 0 && <section className="experience-discover">
-            <div className="experience-heading"><h2>Explore na sua especialidade</h2><button className="experience-text-button" onClick={() => openTab('products')}>Ver produtos <ArrowRight size={17} /></button></div>
+            <div className="experience-heading"><h2>Explore na sua especialidade</h2><button className="experience-text-button" onClick={() => { setProductFilter('all'); openTab('products'); }}>Ver produtos <ArrowRight size={17} /></button></div>
             <HomeCarousel>{homeFeed.slice(0, 3).map(item => <HomeFeedCard key={homeFeedKey(item)} item={item} onOpenProduct={setOpenProduct} onOpenEvent={setOpenEvent} onOpenCourse={setOpenCourse} />)}</HomeCarousel>
           </section>}
         </div>
       )}
       {tab === 'connections' && <div className="experience-connections">
         <header className="experience-page-header"><h1>Seus contatos</h1><p>Acompanhe seus interesses e escolha com quem conversar.</p></header>
-        <section className="experience-panel" id="pending-connections"><h2>Pedidos de contato</h2><p className="experience-muted">Seu WhatsApp só é compartilhado com sua autorização.</p><PendingConnectionsInbox leads={pendingConnections} /></section>
-        <section className="experience-panel"><h2>Empresas que você conheceu</h2><ConnectionHistory leads={doctorLeads} feedback={connectionFeedback.items} loading={connectionFeedback.loading} error={connectionFeedback.error} onReload={connectionFeedback.reload} onOpen={company => openTab('representatives', company)} /></section>
+        <ConnectionHistory
+          key={inboxVersion}
+          showRequests={inboxVersion > 0 && pendingConnections.length > 0}
+          leads={doctorLeads}
+          logos={companyLogos}
+          catalog={[...allProducts, ...allCourses, ...allEvents]}
+          representatives={registeredReps}
+          pending={pendingConnections}
+          renderRequest={lead => <PendingInboxBanner lead={lead} />}
+          feedback={connectionFeedback.items}
+          loading={connectionFeedback.loading}
+          error={connectionFeedback.error}
+          onReload={connectionFeedback.reload}
+          onOpen={company => openTab('representatives', company)}
+        />
         <details className="experience-details"><summary>Minha atividade na Tessy</summary><DoctorPointsBar points={user?.points ?? 0} connections={countApprovedConnections(doctorLeads)} /></details>
       </div>}
 
@@ -418,7 +435,7 @@ export default function DoctorDashboard() {
       {/* ── PRODUCTS ── */}
       {tab === 'products' && (
         <div>
-          <MarketHead title="Produtos" subtitle="Toque para ver detalhes e falar com o representante." count={products.length} countWord="produto" />
+          <MarketHead title="Produtos" subtitle="Os produtos publicados mais recentemente na Tessy aparecem primeiro." count={products.length} countWord="produto" />
           <SearchBar value={search} onChange={setSearch} placeholder="Produto ou empresa" />
           <FilterBar chips={productChips} active={productFilter} onChange={setProductFilter} />
           {filtProducts.length === 0
@@ -458,6 +475,7 @@ export default function DoctorDashboard() {
         </div>
       </Sheet>
       <GlobalSearchSheet
+        logos={companyLogos}
         open={searchOpen}
         query={globalQuery}
         onQueryChange={setGlobalQuery}
@@ -664,7 +682,7 @@ function HomeFeedCard({
 }
 
 function HomeCourseRow({ course, onOpen }: { course: Course; onOpen: () => void }) {
-  const image = visualUrl(course.imageUrl);
+  const image = catalogPhoto(course);
   return (
     <article className="tessy-home-wide-card tessy-home-wide-card--action">
       <HomeMediaColumn
@@ -723,7 +741,7 @@ function HomeRepCard({ rep }: { rep: RepresentativeProfile }) {
 }
 
 function HomeProductCard({ product, onOpen }: { product: Product; onOpen: () => void }) {
-  const image = visualUrl(product.imageUrl);
+  const image = catalogPhoto(product);
 
   return (
     <article className="tessy-home-wide-card tessy-home-wide-card--action">
@@ -811,7 +829,7 @@ function RepAvatar({ rep, size = 52 }: { rep: RepresentativeProfile; size?: numb
 function HomeEventRow({ ev, onOpen }: { ev: Event; onOpen: () => void }) {
   const countdown = eventCountdown(ev);
   const dateBadge = `${dayNum(ev.date)} ${monthShort(ev.date)}`.trim();
-  const image = visualUrl(ev.imageUrl);
+  const image = catalogPhoto(ev);
 
   return (
     <button type="button" onClick={onOpen} className="tessy-home-wide-card" style={{ cursor: 'pointer', padding: 0 }}>
@@ -851,37 +869,9 @@ function HomeEventRow({ ev, onOpen }: { ev: Event; onOpen: () => void }) {
   );
 }
 
-function PendingConnectionsInbox({ leads }: { leads: Lead[] }) {
-  const [showAll, setShowAll] = useState(false);
-  if (leads.length === 0) {
-    return (
-      <div id="pending-connections" className="doctor-empty"><EnvelopeSimple size={26} /><span>Tudo em dia. Novos convites aparecerão aqui.</span></div>
-    );
-  }
-
-  return (
-    <section id="pending-connections" style={{ marginBottom: 14, scrollMarginTop: 16 }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {(showAll ? leads : leads.slice(0, 2)).map(lead => (
-          <PendingInboxBanner key={lead.id} lead={lead} total={1} onSeeAll={() => undefined} />
-        ))}
-      </div>
-      {leads.length > 2 && <button type="button" className="co-text-button" onClick={() => setShowAll(value => !value)}>{showAll ? 'Mostrar menos' : `Ver mais ${leads.length - 2} convites`}</button>}
-    </section>
-  );
-}
-
-function PendingInboxBanner({
-  lead,
-  total,
-  onSeeAll,
-}: {
-  lead: Lead;
-  total: number;
-  onSeeAll: () => void;
-}) {
+function PendingInboxBanner({ lead }: { lead: Lead }) {
   const { user, approveConnection, representatives } = useAuth();
-  const rep = representatives.find(item => item.id === lead.itemId);
+  const rep = representatives.find(item => item.id === lead.itemId && item.companyId === lead.companyId);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -908,7 +898,6 @@ function PendingInboxBanner({
     </div>
     <button type="button" disabled={busy} onClick={() => void approveNow()}>{busy ? 'Aceitando…' : user?.whatsapp ? 'Aceitar convite' : 'Cadastrar WhatsApp'}</button>
     <p className="do-consent-note">Ao aceitar, você compartilha seu WhatsApp com esta empresa.</p>
-    {total > 1 && <button type="button" onClick={onSeeAll}>Ver outras {total - 1} solicitações</button>}
     {error && <p role="alert">{error}</p>}
   </article>;
 }
@@ -919,7 +908,7 @@ function ProductMarketCard({ product, onOpen }: { product: Product; onOpen: () =
   const isPartnership = product.listingType === 'partnership';
   return (
     <MarketCard
-      image={visualUrl(product.imageUrl)}
+      image={catalogPhoto(product)}
       topLeft={<PhotoBadge color={isPartnership ? 'var(--accent)' : '#1EA97C'}>
         {isPartnership ? 'Parceria' : 'Produto'}
       </PhotoBadge>}
@@ -936,7 +925,7 @@ function EventMarketCard({ ev, onOpen }: { ev: Event; onOpen: () => void }) {
   const dateBadge = `${dayNum(ev.date)} ${monthShort(ev.date)}`.trim();
   return (
     <MarketCard
-      image={visualUrl(ev.imageUrl)}
+      image={catalogPhoto(ev)}
       topLeft={dateBadge ? <PhotoBadge color="var(--accent)">{dateBadge}</PhotoBadge> : undefined}
       topRight={<PhotoBadge solid={false}>{eventFormat(ev)}</PhotoBadge>}
       title={ev.title}
@@ -953,7 +942,7 @@ function CourseMarketCard({ course, onOpen }: { course: Course; onOpen: () => vo
   const countdown = displayDate ? eventCountdown({ date: displayDate, time: course.time }) : '';
   return (
     <MarketCard
-      image={visualUrl(course.imageUrl)}
+      image={catalogPhoto(course)}
       topLeft={dateBadge ? <PhotoBadge color="#F58220">{dateBadge}</PhotoBadge> : <PhotoBadge color="#F58220">Workshop</PhotoBadge>}
       topRight={<PhotoBadge solid={false}>{modalityText(course.modality)}</PhotoBadge>}
       title={course.title}
@@ -979,6 +968,7 @@ function RepresentativesView({
 }) {
   return (
     <div>
+      <img className="rep-cover" src="/catalogo/representantes.jpg" alt="" />
       <MarketHead title="Representantes" subtitle={doctorRegion} count={representatives.length} countWord="representante" />
       <SearchBar value={search} onChange={onSearchChange} placeholder="Nome, marca, produto ou cidade..." />
       {representatives.length === 0 ? (
@@ -1105,7 +1095,7 @@ function EventCard({ ev }: { ev: Event }) {
       month={monthShort(ev.date)}
       day={dayNum(ev.date)}
       format={ev.category || 'Evento'}
-      imageUrl={visualUrl(ev.imageUrl)}
+      imageUrl={catalogPhoto(ev)}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
         <CompanyMark code={code} tint={companyTint(ev.companyName)} size={22} radius={6} />
@@ -1238,8 +1228,8 @@ function ProductCard({ product }: { product: Product }) {
         display: 'flex',
         alignItems: 'flex-start',
         justifyContent: 'space-between',
-        background: visualUrl(product.imageUrl)
-          ? `linear-gradient(135deg, rgba(18,24,40,0.38), rgba(74,168,255,0.18)), url(${visualUrl(product.imageUrl)}) center/cover`
+        background: catalogPhoto(product)
+          ? `linear-gradient(135deg, rgba(18,24,40,0.38), rgba(74,168,255,0.18)), url(${catalogPhoto(product)}) center/cover`
           : 'linear-gradient(135deg, rgba(245,130,32,0.16), rgba(185,193,234,0.24))',
       }}>
         <span style={{
@@ -1251,7 +1241,7 @@ function ProductCard({ product }: { product: Product }) {
           fontWeight: 560,
           letterSpacing: '0.04em',
         }}>
-          Produto recomendado
+          {product.imageUrl?.trim() ? "Produto recomendado" : "Imagem ilustrativa"}
         </span>
       </div>
       <div style={{ padding: 16 }}>
@@ -1378,7 +1368,7 @@ function CourseCard({ course }: { course: Course }) {
       month={displayDate ? monthShort(displayDate) : undefined}
       day={displayDate ? dayNum(displayDate) : undefined}
       format={bannerLabel}
-      imageUrl={visualUrl(course.imageUrl)}
+      imageUrl={catalogPhoto(course)}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
         <CompanyMark code={code} tint={companyTint(course.companyName)} size={22} radius={6} />
@@ -1446,6 +1436,7 @@ function CourseCard({ course }: { course: Course }) {
 
 /* ─── Shared ─── */
 function GlobalSearchSheet({
+  logos,
   open,
   query,
   onQueryChange,
@@ -1465,6 +1456,7 @@ function GlobalSearchSheet({
   query: string;
   onQueryChange: (value: string) => void;
   onClose: () => void;
+  logos: Record<string, string>;
   companies: CompanyMatch[];
   events: Event[];
   courses: Course[];
@@ -1485,18 +1477,18 @@ function GlobalSearchSheet({
   const empty = companyHits.length + eventHits.length + productHits.length + repHits.length + courseHits.length === 0;
 
   return (
-    <Sheet open={open} onClose={onClose} label="Buscar na Tessy">
-      <div style={{ padding: '4px 16px 20px' }}>
-        <div style={{ fontSize: 18, fontWeight: 650, color: 'var(--accent-ink)', marginBottom: 12 }}>
-          Buscar na Tessy
-        </div>
+    <Sheet open={open} onClose={onClose} label="Buscar na Tessy" centered>
+      <div className="experience-search-body">
         <SearchBar
           value={query}
           onChange={onQueryChange}
-          placeholder="Empresas, eventos, produtos ou contatos"
+          placeholder="Pesquisar no catálogo"
         />
-        {empty ? (
-          <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
+        <div className="experience-search-results">
+        {!q ? (
+          <p className="experience-muted">Busque empresas, produtos, eventos, cursos ou representantes.</p>
+        ) : empty ? (
+          <p role="status" style={{ fontSize: 13, color: 'var(--muted)', marginTop: 8 }}>
             Nenhum resultado para essa busca.
           </p>
         ) : (
@@ -1505,7 +1497,7 @@ function GlobalSearchSheet({
               <div className="tessy-global-search__group">
                 <div className="tessy-global-search__group-title">Empresas</div>
                 {companyHits.map(co => (
-                  <button key={co.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenCompany(co.name)}>
+                  <button key={co.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenCompany(co.name)}><img className="result-photo" src={logos[co.id] || "/catalogo/representantes.jpg"} alt="" />
                     <div className="tessy-global-search__hit-title">{co.name}</div>
                     <div className="tessy-global-search__hit-meta">
                       {co.products.length} produtos · {co.events.length + co.courses.length} eventos
@@ -1518,7 +1510,7 @@ function GlobalSearchSheet({
               <div className="tessy-global-search__group">
                 <div className="tessy-global-search__group-title">Eventos</div>
                 {eventHits.map(ev => (
-                  <button key={ev.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenEvent(ev)}>
+                  <button key={ev.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenEvent(ev)}><img className="result-photo" src={catalogPhoto(ev)} alt="" />
                     <div className="tessy-global-search__hit-title">{ev.title}</div>
                     <div className="tessy-global-search__hit-meta">{ev.companyName}</div>
                   </button>
@@ -1529,19 +1521,19 @@ function GlobalSearchSheet({
               <div className="tessy-global-search__group">
                 <div className="tessy-global-search__group-title">Produtos</div>
                 {productHits.map(p => (
-                  <button key={p.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenProduct(p)}>
+                  <button key={p.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenProduct(p)}><img className="result-photo" src={catalogPhoto(p)} alt="" />
                     <div className="tessy-global-search__hit-title">{p.name}</div>
                     <div className="tessy-global-search__hit-meta">{p.companyName}</div>
                   </button>
                 ))}
               </div>
             )}
-            {courseHits.length > 0 && <div className="tessy-global-search__group"><h3 className="tessy-global-search__group-title">Cursos e workshops</h3>{courseHits.map(course => <button key={course.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenCourse(course)}><strong>{course.title}</strong><span>{course.companyName} · {modalityText(course.modality)}</span></button>)}</div>}
+            {courseHits.length > 0 && <div className="tessy-global-search__group"><h3 className="tessy-global-search__group-title">Cursos e workshops</h3>{courseHits.map(course => <button key={course.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenCourse(course)}><img className="result-photo" src={catalogPhoto(course)} alt="" /><strong>{course.title}</strong><span>{course.companyName} · {modalityText(course.modality)}</span></button>)}</div>}
             {repHits.length > 0 && (
               <div className="tessy-global-search__group">
                 <div className="tessy-global-search__group-title">Contatos</div>
                 {repHits.map(r => (
-                  <button key={r.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenRep(r.companyName)}>
+                  <button key={r.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenRep(r.companyName)}><img className="result-photo" src={representativeDisplayImageUrl(r) || "/catalogo/representantes.jpg"} alt="" />
                     <div className="tessy-global-search__hit-title">{representativeDisplayName(r)}</div>
                     <div className="tessy-global-search__hit-meta">{r.companyName}</div>
                   </button>
@@ -1550,6 +1542,7 @@ function GlobalSearchSheet({
             )}
           </>
         )}
+        </div>
       </div>
     </Sheet>
   );

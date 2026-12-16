@@ -1,13 +1,35 @@
-.connection-history input { width:100%;box-sizing:border-box;padding:12px;border:1px solid var(--line);font:inherit;background:#fff;margin:12px 0; }
-.connection-history-row { border-top:1px solid var(--line);padding:16px 0; }
-.connection-history-row p { margin:6px 0;font-size:13px; }
-.connection-history-meta { display:flex;justify-content:space-between;gap:12px;align-items:baseline; }
-.connection-history-meta time,.connection-history-row small { font-size:11px;color:var(--ink-2); }
-.connection-history-actions { display:flex;gap:8px;flex-wrap:wrap;margin-top:10px; }
-.connection-history-actions button,.connection-history>p button { padding:10px 12px;min-height:44px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:12px;cursor:pointer; }
-.connection-history-actions button:disabled { opacity:.5;cursor:wait; }
-.connection-history fieldset { margin:12px 0 0;padding:12px;border:1px solid var(--line); }
-.connection-history legend { font-size:13px;font-weight:600; }
-.connection-rating { color:var(--accent-ink); }
-
-.doctor-overview .connection-history { grid-column: 1 / -1; }
+.connection-history, .contact-identity > div { min-width: 0; overflow-wrap: anywhere; }
+.contact-search, .contact-stages, .connection-history-actions, .contact-identity, .connection-history-row {
+  display: flex; align-items: center; gap: 10px;
+}
+.contact-search { border: 1px solid var(--line); border-radius: 15px; padding: 0 14px; color: var(--muted); }
+.contact-search:focus-within { outline: 2px solid var(--accent); }
+.contact-search input { border: 0; outline: none; flex: 1; min-width: 0; min-height: 48px; background: transparent; font-size: 16px; color: var(--ink); }
+.contact-stages, .connection-history-actions { flex-wrap: wrap; gap: 6px; }
+.contact-stages { margin: 15px 0; }
+.contact-stages button, .connection-history-actions :is(button,a), .connection-history > p button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  cursor: pointer; border-radius: 24px; padding: 9px 14px; min-height: 44px;
+  background: #fff; color: var(--accent-ink); border: 1px solid var(--line); font: 600 13px var(--font-sans); text-decoration: none;
+}
+.contact-stages button { background: #eeeeef; border-color: transparent; }
+.contact-stages button[aria-pressed=true], .connection-history-actions a { background: var(--accent); color: white; }
+.contact-stages span { font-weight: 400; }
+.connection-history-row { border-top: 1px solid var(--line); padding: 18px 0; justify-content: space-between; flex-wrap: wrap; }
+.contact-identity { flex: 1 1 240px; min-width: 0; align-items: flex-start; }
+.contact-initial { border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); flex: none; width: 42px; height: 42px; display: grid; place-items: center; font-weight: 600; font-size: 14px; }
+.contact-identity h3 { font-size: 16px; font-weight: 600; margin: 0; }
+.contact-identity p, .contact-feedback p { margin: 5px 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.contact-identity small { display: inline-block; color: #52545b; background: #f5f5f6; font-size: 12px; padding: 4px 8px; border-radius: 8px; }
+.contact-identity small[data-stage=approved] { color: var(--accent-ink); background: var(--accent-soft); }
+.contact-request { margin: 10px 0; }
+.connection-history-actions button:disabled { opacity: .5; cursor: wait; }
+.contact-feedback { border: 0; min-width: 0; padding: 6px 20px 24px; margin: 0; }
+.contact-feedback legend { font-weight: 600; overflow-wrap: anywhere; }
+.contact-feedback .connection-history-actions { margin-top: 16px; }
+@media(max-width: 620px) {
+  .contact-stages { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .contact-stages button, .connection-history-actions button { padding-inline: 8px; font-size: 12px; }
+  .connection-history-actions { width: 100%; }
+  .connection-history-actions > * { flex: auto; }
+}
