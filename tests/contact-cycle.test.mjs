@@ -24,3 +24,19 @@ test('archived contacts stay out of active and renewal lists',()=>{
  const recent={...old,createdAt:'2026-12-15',archived:true};
  assert.deepEqual(contactCycle([old,recent],now),{active:[],expired:[]});
 });
+test('closed and seven-day requests leave no pending row before monthly renewal',()=>{
+ const pending={...old,createdAt:'2026-12-08',connectionStatus:'requested',connectionRequestedAt:'2026-12-09T12:00:00Z'};
+ assert.deepEqual(contactCycle([pending],now-1).active,[pending]);
+ assert.deepEqual(contactCycle([pending],now),{active:[],expired:[]});
+ assert.deepEqual(contactCycle([{...pending,invitationClosedAt:'2026-12-10'}],now-1),{active:[],expired:[]});
+ assert.equal(contactCycle([pending],Date.parse('2027-01-09T12:00:00Z')).expired.length,1);
+});
+test('group only ordinary interests without transferring permission or losing a contact', async()=>{
+ const {groupInterests}=await import('data:text/javascript;base64,'+Buffer.from(outputText).toString('base64'));
+ const items=[{...old,id:'a',itemName:'Evento'},{...old,id:'b',itemName:'Workshop'},
+   {...old,id:'c',contactConsentAt:'2026-12-10'},{...old,id:'d',connectionStatus:'approved'}];
+ const grouped=groupInterests(items);
+ assert.deepEqual(grouped.map(i=>i.id),['a','c','d']);
+ assert.equal(grouped[0].relatedInterests[0].name,'Workshop');
+ assert.equal(items[0].relatedInterests,undefined);
+});

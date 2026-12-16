@@ -1,3 +1,5 @@
+import { ConnectionSteps, ConnectionTabs, CloseInvitation } from '../../components/ConnectionSteps';
+import { PaperPlaneTilt, WhatsappLogo } from '@phosphor-icons/react';
 import { useContactCycle } from '../../hooks/useContactCycle';
 import ContactRenewals from '../../components/ContactRenewals';
 import { catalogPhoto } from '../../lib/catalogPhoto';
@@ -200,7 +202,7 @@ function safeDoctorName(name?: string | null) {
 function leadIntentMeta(intent: Lead['intent'] | string | null | undefined) {
   const labels: Record<string, { label: string; color: string }> = {
     representative_contact: { label: 'Representante', color: 'var(--accent)' },
-    sample_request: { label: 'Amostra', color: '#1EA97C' },
+    sample_request: { label: 'Produto', color: '#1EA97C' },
     instagram_partnership: { label: 'Instagram', color: '#E63E8C' },
     event_interest: { label: 'Evento', color: 'var(--accent-ink)' },
     course_interest: { label: 'Workshop', color: '#F58220' },
@@ -605,6 +607,7 @@ export default function CompanyDashboard() {
         <>
         <ContactRenewals cycle={cycle} />
         <LeadInbox
+          refreshRenewals={cycle.refresh}
           statusFilter={connectionFilter}
           onStatusFilterChange={showContacts}
           leads={myLeads}
@@ -1662,7 +1665,8 @@ function EventCardCompany({ ev, interestedCount, onDelete, onEdit, onViewInteres
   );
 }
 
-function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter, onStatusFilterChange }: {
+function LeadInbox({ refreshRenewals, leads, onRequestConnection, onStartPublishing, statusFilter, onStatusFilterChange }: {
+  refreshRenewals: () => Promise<void>;
   statusFilter: ConnectionFilter;
   onStatusFilterChange: (filter: ConnectionFilter) => void;
   leads: Lead[];
@@ -1681,7 +1685,7 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
   const intentChips: [string, string][] = [
     ['all', 'Todos'],
     ['representative_contact', 'Representante'],
-    ['sample_request', 'Amostra'],
+    ['sample_request', 'Produto'],
     ['instagram_partnership', 'Parceria'],
     ['event_interest', 'Evento'],
     ['course_interest', 'Workshop'],
@@ -1691,8 +1695,8 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
     const matchQ = !q
       || safeDoctorName(lead.doctorName).toLowerCase().includes(q)
       || (lead.doctorSpecialty ?? '').toLowerCase().includes(q)
-      || (lead.itemName ?? '').toLowerCase().includes(q);
-    const matchIntent = intentFilter === 'all' || lead.intent === intentFilter;
+      || (lead.itemName ?? '').toLowerCase().includes(q) || lead.relatedInterests?.some(item=>item.name.toLowerCase().includes(q));
+    const matchIntent = intentFilter === 'all' || lead.intent === intentFilter || lead.relatedInterests?.some(item=>item.intent===intentFilter);
     const matchSpec = specialtyFilter === 'all' || (lead.doctorSpecialty ?? '').toLowerCase() === specialtyFilter;
     return matchQ && matchIntent && matchSpec && (statusFilter === 'all' || (lead.connectionStatus ?? 'none') === statusFilter);
   });
@@ -1725,15 +1729,7 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
         </p>
       </div>
 
-      <div aria-label="Etapa da conexão" style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-        {[{ key: 'all', label: 'Todos' }, ...connectionStages].map(stage => (
-          <button type="button" key={stage.key} aria-pressed={statusFilter === stage.key}
-            onClick={() => onStatusFilterChange(stage.key as ConnectionFilter)}
-            style={{ padding: '10px 12px', border: '1px solid var(--line)', borderRadius: 8, cursor: 'pointer', background: statusFilter === stage.key ? 'var(--ink)' : 'var(--card)', color: statusFilter === stage.key ? '#fff' : 'var(--ink)', fontSize: 12 }}>
-            {stage.label} ({stage.key === 'all' ? leads.length : leads.filter(lead => (lead.connectionStatus ?? 'none') === stage.key).length})
-          </button>
-        ))}
-      </div>
+      <ConnectionTabs company leads={leads} value={statusFilter} change={key=>onStatusFilterChange(key as ConnectionFilter)}/>
 
       <div style={{ position: 'relative', marginBottom: 12 }}>
         <svg style={{ position: 'absolute', left: 14, top: '50%', transform: 'translateY(-50%)', color: 'var(--muted)' }}
@@ -1905,6 +1901,7 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
                   )}
                 </div>
 
+                <ConnectionSteps lead={lead} company/>
                 {waLink ? (
                   <a href={waLink} target="_blank" rel="noopener noreferrer" style={{
                     marginTop: 12,
@@ -1928,41 +1925,12 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
                     WhatsApp ainda não informado.
                   </div>
                 ) : isRequested ? (
-                  <div style={{
-                    marginTop: 12,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    padding: '11px 12px',
-                    borderRadius: 12,
-                    background: 'var(--chip)',
-                    color: 'var(--ink-2)',
-                    border: '1px solid var(--line)',
-                    fontSize: 13,
-                    fontWeight: 560,
-                  }}>
-                    Aguardando o médico liberar WhatsApp
-                  </div>
+                  <CloseInvitation lead={lead} company refresh={refreshRenewals}/>
                 ) : (
-                  <button
-                    type="button"
-                    disabled={requestingId === lead.id}
-                    onClick={() => { void requestDoctorConnection(lead.id); }}
-                    style={{
-                      marginTop: 12,
-                      width: '100%',
-                      padding: '11px 12px',
-                      borderRadius: 12,
-                      background: 'var(--ink)',
-                      color: '#fff',
-                      border: '1px solid var(--ink)',
-                      fontSize: 13,
-                      fontWeight: 560,
-                      cursor: requestingId === lead.id ? 'not-allowed' : 'pointer',
-                      opacity: requestingId === lead.id ? 0.72 : 1,
-                    }}
-                  >
-                    {requestingId === lead.id ? 'Confirmando…' : lead.contactConsentAt ? 'Aceitar e conversar' : 'Pedir permissão para WhatsApp'}
+                  <button type="button" className="cx-action" disabled={requestingId!==null}
+                    onClick={()=>void requestDoctorConnection(lead.id)}>
+                    {lead.contactConsentAt?<WhatsappLogo size={19}/>:<PaperPlaneTilt size={18}/>}
+                    {requestingId===lead.id?'Enviando…':lead.contactConsentAt?'Aceitar e conversar':'Enviar convite'}
                   </button>
                 )}
               </div>

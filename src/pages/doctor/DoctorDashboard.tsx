@@ -1,3 +1,5 @@
+import { ConnectionSteps, CloseInvitation } from '../../components/ConnectionSteps';
+import { ShieldCheck } from '@phosphor-icons/react';
 import { useContactCycle } from '../../hooks/useContactCycle';
 import { CycleError } from '../../components/ContactRenewals';
 import { useLibrary } from '../../hooks/useLibrary';
@@ -39,7 +41,7 @@ import {
   type RepresentativeProfile,
 } from '../../lib/representatives';
 import { buildHomeFeed, type HomeFeedItem } from '../../lib/homeFeed';
-import { formatLeadError } from '../../lib/leadErrors';
+import InterestActions from '../../components/InterestActions';
 import { getLevelProgress, getBadges, POINTS_PER_INTEREST, POINTS_PER_CONNECTION, countApprovedConnections } from '../../lib/gamification';
 import { FilterBar, MarketGrid, MarketCard, PhotoBadge, Sheet } from '../../components/market';
 import { fetchCompanyLogos } from '../../lib/companyBranding';
@@ -439,15 +441,16 @@ export default function DoctorDashboard() {
         <ConnectionHistory
           key={inboxVersion}
           showRequests={inboxVersion > 0 && pendingConnections.length > 0}
-          leads={cycle.active}
+          leads={cycle.active.filter(l=>l.connectionStatus!=='requested'||pendingConnections.includes(l))}
           logos={companyLogos}
           catalog={[...allProducts, ...allCourses, ...allEvents]}
           representatives={registeredReps}
           pending={pendingConnections}
           renderRequest={lead => lead.renewalExpiresAt ? <article className="do-request-card">
             <h3>{lead.companyName} quer renovar o contato</h3>
+            <ConnectionSteps lead={lead}/>
             <p className="do-consent-note">Ao aceitar, você compartilha seu WhatsApp com esta empresa até {new Date(lead.renewalExpiresAt).toLocaleDateString('pt-BR')}.</p>
-            <button disabled={cycle.busy} onClick={()=>user?.whatsapp ? void cycle.act(lead.id,'approved') : openProfileSettings()}>{user?.whatsapp ? 'Aceitar renovação' : 'Cadastrar WhatsApp'}</button>
+            <button className="cx-action" disabled={cycle.busy} onClick={()=>user?.whatsapp ? void cycle.act(lead.id,'approved') : openProfileSettings()}><ShieldCheck size={19}/>{user?.whatsapp ? 'Aceitar renovação' : 'Cadastrar WhatsApp'}</button>
             <div><button className="experience-text-button" disabled={cycle.busy} onClick={()=>void cycle.act(lead.id,'declined')}>Recusar</button></div>
           </article> : <PendingInboxBanner lead={lead} />}
           feedback={connectionFeedback.items}
@@ -960,8 +963,10 @@ function PendingInboxBanner({ lead }: { lead: Lead }) {
       {rep?.photoUrl ? <img src={rep.photoUrl} alt="" /> : <CompanyMark code={companyInitials(lead.companyName)} tint="var(--accent-action)" size={44} />}
       <div><h3>{lead.companyName} quer se conectar</h3><p>{rep?.name || lead.itemName || 'Representante'}</p></div>
     </div>
-    <button type="button" disabled={busy} onClick={() => void approveNow()}>{busy ? 'Aceitando…' : user?.whatsapp ? 'Aceitar convite' : 'Cadastrar WhatsApp'}</button>
-    <p className="do-consent-note">Ao aceitar, você compartilha seu WhatsApp com esta empresa.</p>
+    <ConnectionSteps lead={lead}/>
+    <p className="do-consent-note">Ao autorizar, você compartilha seu WhatsApp com {lead.companyName} por um mês.</p>
+    <button className="cx-action" type="button" disabled={busy} onClick={() => void approveNow()}><ShieldCheck size={19}/>{busy ? 'Autorizando…' : user?.whatsapp ? 'Autorizar contato' : 'Cadastrar WhatsApp'}</button>
+    <CloseInvitation lead={lead}/>
     {error && <p role="alert">{error}</p>}
   </article>;
 }
@@ -1103,7 +1108,7 @@ function WebsiteLink({ url }: { url?: string }) {
 
 /* ─── EventCard (full banner) ─── */
 function EventCard({ ev }: { ev: Event }) {
-  const { addLead, leads } = useAuth();
+  const { leads } = useAuth();
   const [tint1, tint2] = categoryTint(ev.category);
   const registered = hasLeadInterest(leads, 'event', ev.id, 'event_interest');
   const effectiveRegisteredCount = registered ? Math.max(ev.registeredCount, 1) : ev.registeredCount;
@@ -1111,40 +1116,7 @@ function EventCard({ ev }: { ev: Event }) {
   const remainingSeats = totalSeats > 0 ? Math.max(0, totalSeats - effectiveRegisteredCount) : 0;
   const pct = totalSeats > 0 ? Math.min(100, Math.round((effectiveRegisteredCount / totalSeats) * 100)) : 0;
   const full = totalSeats > 0 && effectiveRegisteredCount >= totalSeats;
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
   const code = companyInitials(ev.companyName);
-
-  async function handleInterest() {
-    if ((full && !registered) || busy) return;
-    setBusy(true);
-    setErr('');
-    try {
-      if (registered) return;
-      const result = await addLead({
-        companyId: ev.companyId,
-        companyName: ev.companyName,
-        itemType: 'event',
-        itemId: ev.id,
-        itemName: ev.title,
-        intent: 'event_interest',
-        message: `Médico demonstrou interesse no evento ${ev.title}.`,
-      });
-      if (result.pointsAwarded > 0) {
-        setErr('');
-      }
-    } catch (e) {
-      setErr(formatLeadError(e instanceof Error ? e.message : ''));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const btnLabel = busy ? '...' : registered ? 'Interesse enviado' : full ? 'Esgotado' : `Avisar empresa (+${POINTS_PER_INTEREST} pts)`;
-  const btnBg = full && !registered ? 'var(--chip)' : registered ? 'rgba(30,169,124,0.10)' : 'var(--accent)';
-  const btnColor = full && !registered ? 'var(--muted)' : registered ? '#1EA97C' : '#fff';
-  const btnBorder = registered ? '1px solid rgba(30,169,124,0.28)' : 'none';
-  const btnCursor = (full && !registered) || busy || registered ? 'not-allowed' : 'pointer';
   const dateLabel = eventDateLabel(ev);
   const formatLabel = eventFormat(ev);
   const countdown = eventCountdown(ev);
@@ -1204,78 +1176,22 @@ function EventCard({ ev }: { ev: Event }) {
         </div>
       </div>
 
-      {err && (
-        <div style={{
-          marginTop: 10, padding: '8px 10px', borderRadius: 8,
-          background: 'rgba(232,69,69,0.08)', color: 'var(--danger)', fontSize: 12,
-        }}>
-          {err}
-        </div>
-      )}
-
-      <div style={{ marginTop: 14 }}>
-        <button
-          onClick={handleInterest}
-          disabled={(full && !registered) || busy || registered}
-          style={{
-            width: '100%', padding: '11px 0', borderRadius: 12, border: btnBorder,
-            background: btnBg, color: btnColor,
-            fontSize: 13, fontWeight: 560, cursor: btnCursor,
-            transition: 'all 0.2s',
-          }}
-        >
-          {btnLabel}
-        </button>
-      </div>
+      <InterestActions key={ev.id} full={full} input={{companyId:ev.companyId,companyName:ev.companyName,
+        itemType:'event',itemId:ev.id,itemName:ev.title,intent:'event_interest'}}/>
     </BannerCard>
   );
 }
 
 /* ─── ProductCard ─── */
 function ProductCard({ product }: { product: Product }) {
-  const { user, addLead, leads, representatives: registeredReps } = useAuth();
+  const { representatives: registeredReps } = useAuth();
   const contactRep = registeredReps.find(rep => rep.companyId === product.companyId
     && matchesSegment(rep, product.segment ?? product.category) && buildWhatsappLink(rep.whatsapp));
   const contactHref = buildWhatsappLink(contactRep?.whatsapp || product.companyWhatsapp,
     `Olá! Vi ${product.name} na Tessy e gostaria de saber mais.`);
-  const [leadSent, setLeadSent] = useState(false);
-  const [sending, setSending] = useState(false);
   const [tint1] = categoryTint(product.category);
   const code = companyInitials(product.companyName);
   const intent = product.listingType === 'partnership' ? 'instagram_partnership' : 'sample_request';
-  const existingInterest = leads.find(lead => lead.itemType === 'product' && lead.itemId === product.id && lead.intent === intent);
-  const interestSent = leadSent || Boolean(existingInterest);
-
-  const [leadError, setLeadError] = useState('');
-
-  async function sendProductInterest() {
-    if (interestSent || sending) return;
-    if (!user?.whatsapp) { openProfileSettings(); return; }
-    setLeadError('');
-    setSending(true);
-    try {
-      const result = await addLead({
-        companyId: product.companyId,
-        companyName: product.companyName,
-        itemType: 'product',
-        itemId: product.id,
-        itemName: product.name,
-        intent,
-        contactConsentVersion: 'product-contact-v1',
-        message: 'Médico pediu amostra, material científico e condições comerciais.',
-      });
-      setLeadSent(true);
-      if (result.pointsAwarded > 0) {
-        setLeadError('');
-      }
-    } catch (e) {
-      setLeadSent(false);
-      setLeadError(e instanceof Error ? e.message : 'Erro ao registrar interesse.');
-    } finally {
-      setSending(false);
-    }
-  }
-
   return (
     <div style={{
       background: 'var(--card)',
@@ -1353,30 +1269,12 @@ function ProductCard({ product }: { product: Product }) {
         {product.website && <div style={{ marginTop: 8 }}><WebsiteLink url={product.website} /></div>}
 
         <div style={{ marginTop: 14 }}>
-          {contactHref ? <a className="doctor-whatsapp" href={contactHref} target="_blank" rel="noopener noreferrer"
-            onClick={() => { if (user?.whatsapp) void sendProductInterest(); }}>
-            <WhatsappLogo size={21} weight="fill" aria-hidden="true" /> WhatsApp direto
-          </a> : <button
-            type="button"
-            disabled={interestSent || sending}
-            onClick={() => { void sendProductInterest(); }}
-            style={{
-              width: '100%',
-              padding: '13px 12px', borderRadius: 12, border: 'none',
-              background: interestSent ? 'rgba(30,169,124,0.10)' : 'var(--accent)',
-              color: interestSent ? '#1EA97C' : '#fff',
-              fontSize: 14, fontWeight: 650,
-              cursor: interestSent ? 'default' : 'pointer',
-            }}>
-            {sending ? 'Enviando…' : interestSent ? (existingInterest?.connectionStatus === 'approved' ? 'Conexão aceita' : 'Interesse enviado') : user?.whatsapp ? 'Quero conhecer' : 'Cadastrar WhatsApp'}
-          </button>}
-          <p style={{ marginTop: 8, fontSize: 11.5, lineHeight: 1.35, color: 'var(--muted)' }}>
-            {contactHref && (interestSent || !user?.whatsapp) ? 'Converse diretamente pelo WhatsApp.' : interestSent ? (existingInterest?.connectionStatus === 'approved' ? 'A empresa já pode conversar com você.' : 'Aguarde o retorno da empresa.') : `Ao continuar, você autoriza a ${product.companyName} a falar com você pelo WhatsApp sobre este produto.`}
-          </p>
+          {contactHref && <a className="doctor-whatsapp" href={contactHref} target="_blank" rel="noopener noreferrer">
+            <WhatsappLogo size={21} weight="fill" aria-hidden="true" /> Abrir WhatsApp
+          </a>}
+          <InterestActions key={product.id} input={{companyId:product.companyId,companyName:product.companyName,
+            itemType:'product',itemId:product.id,itemName:product.name,intent}}/>
         </div>
-        {leadError && (
-          <div style={{ marginTop: 8, fontSize: 12, color: '#F25C54', lineHeight: 1.35 }}>{leadError}</div>
-        )}
       </div>
     </div>
   );
@@ -1384,10 +1282,7 @@ function ProductCard({ product }: { product: Product }) {
 
 /* ─── CourseCard (full) ─── */
 function CourseCard({ course }: { course: Course }) {
-  const { addLead, leads } = useAuth();
-  const [tint1, tint2] = categoryTint(course.category);
-  const [sent, setSent] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [tint1,tint2] = categoryTint(course.category);
   const code = companyInitials(course.companyName);
   const displayDate = courseDisplayDate(course);
   const schedule = { date: displayDate, time: course.time };
@@ -1396,33 +1291,6 @@ function CourseCard({ course }: { course: Course }) {
   const placeLabel = course.location?.trim() || (course.modality === 'online' ? 'Online' : 'Local a confirmar');
   const formatLabel = modalityText(course.modality);
   const bannerLabel = course.category === 'Outros' ? 'CAPACITAÇÃO' : course.category;
-  const interestSent = sent || hasLeadInterest(leads, 'course', course.id, 'course_interest');
-
-  const [leadError, setLeadError] = useState('');
-
-  async function sendCourseInterest() {
-    if (interestSent || sending) return;
-    setLeadError('');
-    setSending(true);
-    try {
-      await addLead({
-        companyId: course.companyId,
-        companyName: course.companyName,
-        itemType: 'course',
-        itemId: course.id,
-        itemName: course.title,
-        intent: 'course_interest',
-        message: `Médico demonstrou interesse em ${course.title}.`,
-      });
-      setSent(true);
-    } catch (e) {
-      setSent(false);
-      setLeadError(e instanceof Error ? e.message : 'Erro ao registrar interesse.');
-    } finally {
-      setSending(false);
-    }
-  }
-
   return (
     <BannerCard
       tint1={tint1}
@@ -1470,28 +1338,8 @@ function CourseCard({ course }: { course: Course }) {
           </div>
         ))}
       </div>
-      <div style={{ marginTop: 14 }}>
-        <button
-          type="button"
-          disabled={interestSent || sending}
-          onClick={() => {
-            void sendCourseInterest();
-          }}
-          style={{
-            width: '100%', padding: '11px 0', borderRadius: 12, border: 'none',
-            background: interestSent
-              ? 'rgba(30,169,124,0.10)'
-              : 'linear-gradient(135deg, var(--accent-ink) 0%, var(--accent) 100%)',
-            color: interestSent ? '#1EA97C' : '#fff',
-            fontSize: 13, fontWeight: 560,
-            cursor: interestSent ? 'not-allowed' : 'pointer',
-          }}>
-          {sending ? 'Enviando…' : interestSent ? 'Interesse enviado' : `Avisar empresa (+${POINTS_PER_INTEREST} pts)`}
-        </button>
-        {leadError && (
-          <div style={{ marginTop: 8, fontSize: 12, color: '#F25C54', lineHeight: 1.35, textAlign: 'center' }}>{leadError}</div>
-        )}
-      </div>
+      <InterestActions key={course.id} input={{companyId:course.companyId,companyName:course.companyName,
+        itemType:'course',itemId:course.id,itemName:course.title,intent:'course_interest'}}/>
     </BannerCard>
   );
 }

@@ -239,6 +239,7 @@ function dbToLead(row: Record<string, unknown>): Lead {
     intent,
     message:         row.message          as string | undefined,
     connectionStatus: (row.connection_status as Lead['connectionStatus'] | undefined) ?? 'none',
+    invitationClosedAt: row.invitation_closed_at as string | undefined,
     contactConsentAt: row.contact_consent_at as string | undefined,
     contactConsentVersion: row.contact_consent_version as string | undefined,
     connectionRequestedAt: row.connection_requested_at as string | undefined,
@@ -1436,6 +1437,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await refreshLeads();
   };
 
+  const authorizeContact = async (id:string, companyId:string) => {
+    const {error} = await supabase.rpc('authorize_contact',{p_id:id,p_company:companyId});
+    await refreshLeads();
+    if (error) throw new Error(error.message);
+  };
+
+  const closeInvitation = async (id: string, renewal: boolean) => {
+    const { error } = await supabase.rpc('close_invitation', {p_id:id, p_renewal:renewal});
+    await refreshLeads();
+    if (error) throw new Error(error.message);
+  };
+
   const approveConnection = async (leadId: string) => {
     if (!user || user.role !== 'medico') throw new Error('Apenas médicos podem aprovar conexão.');
     if (!isSupabaseConfigured) throw new Error('Conexões indisponíveis. Tente novamente mais tarde.');
@@ -1460,7 +1473,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       addEvent, addProduct, addCourse, addLead,
       addLocation, deleteLocation,
       addRepresentative, updateRepresentative, deleteRepresentative,
-      requestConnection, approveConnection,
+      requestConnection, approveConnection, closeInvitation, authorizeContact,
       deleteEvent, deleteProduct, deleteCourse,
       updateEvent,
       refreshData,

@@ -112,6 +112,8 @@ export type LeadItemType = 'company' | 'product' | 'event' | 'course';
 
 export interface Lead {
   archived?: boolean;
+  relatedInterests?: {name:string;intent:LeadIntent}[];
+  invitationClosedAt?: string;
   renewalExpiresAt?: string;
   id: string;
   companyId: string;

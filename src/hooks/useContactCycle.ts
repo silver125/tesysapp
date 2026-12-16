@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
-import { contactCycle } from '../lib/contactCycle';
+import { contactCycle, invitationDeadline, expiresAt, lastContact, groupInterests } from '../lib/contactCycle';
 import type { Lead } from '../types';
 
 type Renewal = {
@@ -50,7 +50,7 @@ export function useContactCycle(leads: Lead[], id?: string) {
   const available = expired.filter(l=>!renewal(l));
   const renewed: Lead[] = [];
   for (const r of live) {
-    const source = leads.find(l=>renewal(l)===r);
+    const source = leads.find(l=>!l.archived && renewal(l)===r);
     if (!source || r.decision==='declined') continue;
     renewed.push({
       id:r.invitation_id, companyId:source.companyId, companyName:source.companyName,
@@ -60,5 +60,12 @@ export function useContactCycle(leads: Lead[], id?: string) {
       doctorWhatsapp:r.decision==='approved' ? r.phone : undefined, renewalExpiresAt:r.expires_at,
     });
   }
-  return {active:[...renewed,...active],available,act,busy,error,refresh};
+  // One ordinary invitation per pair. Keep explicit permissions separate.
+  const pair = (l:Lead)=>l.companyId+':'+l.doctorId;
+  const reserved = new Set([...leads.filter(l=>l.invitationClosedAt || l.connectionRequestedAt || l.connectionApprovedAt)
+    .filter(l=>expiresAt(lastContact(l))>now).map(pair), ...live.map(r=>r.company_id+':'+r.doctor_id)]);
+  const visible = active.filter(l=>l.contactConsentAt || l.connectionStatus==='requested' ||
+    l.connectionStatus==='approved' || !reserved.has(pair(l)));
+  const valid = renewed.filter(l=>l.connectionStatus!=='requested'||now<invitationDeadline(l));
+  return {active:[...valid,...groupInterests(visible)],available,act,busy,error,refresh};
 }

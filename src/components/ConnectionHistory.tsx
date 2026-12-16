@@ -1,3 +1,4 @@
+import { ConnectionSteps, ConnectionTabs } from './ConnectionSteps';
 import { lastContact } from '../lib/contactCycle';
 import { catalogPhoto } from '../lib/catalogPhoto';
 import { useState } from 'react';
@@ -33,21 +34,20 @@ export default function ConnectionHistory({logos,catalog,representatives,pending
     const candidate = lead.intent === 'representative_contact' && lead.itemId ? reps.get(lead.itemId) : undefined;
     const rep = candidate?.companyId === lead.companyId ? candidate : undefined;
     const approved = lead.connectionStatus === 'approved';
-    const stage = requests.has(lead.id) ? 'requested' : approved ? 'approved' : 'interest';
+    const stage = requests.has(lead.id) ? 'requested' : approved ? 'approved' : 'none';
     const item = lead.itemId && lead.itemType !== 'company' ? items.get(lead.itemId) : undefined;
     const photo = rep?.photoUrl || (item?.companyId === lead.companyId ? catalogPhoto(item) : logos[lead.companyId]);
     return { lead, rep, stage, photo, link: approved ? buildWhatsappLink(rep?.whatsapp) : '' };
   });
-  const stages = [['all','Todos'], ['requested','Pedidos'], ['approved','Conectados'], ['interest','Interesses']];
   const tokens = normalized(query).split(/\s+/);
   const filtered = rows.filter(({ lead, rep, stage }) => {
-    const text = normalized([lead.companyName, lead.itemName, rep?.name].join(' '));
+    const text = normalized([lead.companyName, lead.itemName, rep?.name, ...(lead.relatedInterests??[]).map(item=>item.name)].join(' '));
     return (filter === 'all' || filter === stage) && tokens.every(token => text.includes(token));
   }).sort((a,b) => Number(b.stage === 'requested') - Number(a.stage === 'requested')
     || lastContact(b.lead) - lastContact(a.lead));
   const companies = new Set<string>();
   const compact = filtered.filter(row => {
-    if (row.stage === 'requested') return true;
+    if (row.stage === 'requested' || row.lead.contactConsentAt) return true;
     if (companies.has(row.lead.companyId)) return false;
     companies.add(row.lead.companyId);
     return true;
@@ -74,17 +74,12 @@ export default function ConnectionHistory({logos,catalog,representatives,pending
       <input type="search" aria-label="Buscar nos contatos" placeholder="Empresa, pessoa ou produto" value={query}
         onChange={e => { setQuery(e.target.value); setExpanded(false); }} />
     </label>
-    <div className="contact-stages" aria-label="Filtrar contatos">
-      {stages.map(([key,label]) => <button key={key} aria-pressed={filter === key}
-        onClick={() => { setFilter(key); setExpanded(false); }}>
-        {label} <span>{key === 'all' ? rows.length : rows.filter(row => row.stage === key).length}</span>
-      </button>)}
-    </div>
+    <ConnectionTabs leads={leads} value={filter} change={key=>{setFilter(key);setExpanded(false);}}/>
     {error && <p role="alert">{error} <button onClick={onReload}>Tentar novamente</button></p>}
     {notice && <p role="status">{notice}</p>}
     {!filtered.length && <div className="experience-empty">
       <p>{query ? 'Nenhum contato encontrado.' : filter === 'requested' ? 'Tudo em dia. Você não tem pedidos pendentes.' :
-        filter === 'approved' ? 'Nenhuma conexão aprovada no último mês.' : 'Nenhum contato ativo no último mês.'}</p>
+        filter === 'none' ? 'Nenhum interesse aguardando resposta.' : filter === 'approved' ? 'Nenhuma conexão aprovada no último mês.' : 'Nenhum contato ativo no último mês.'}</p>
       {(query || filter !== 'all') && <button className="experience-text-button" onClick={() => { setFilter('all'); setQuery(''); }}>Ver todos os contatos</button>}
     </div>}
     {(expanded ? filtered : compact).map(({lead, rep, stage, link, photo}) => {
@@ -97,10 +92,10 @@ export default function ConnectionHistory({logos,catalog,representatives,pending
           <div>
             <h3>{rep?.name || lead.itemName || lead.companyName}</h3>
             <p>{lead.companyName} · <time dateTime={new Date(lastContact(lead)).toISOString()}>{new Date(lastContact(lead)).toLocaleDateString('pt-BR')}</time></p>
-            <small data-stage={stage}>{stage === 'approved' ? 'Conectado' : lead.connectionStatus === 'requested' ? 'Convite fora do catálogo atual' : 'Interesse registrado'}</small>
             {rating && <p>{!rating.received_reply ? 'Ainda sem retorno' : rating.useful ? 'Conversa útil' : 'Conversa não foi útil'}</p>}
           </div>
         </div>
+        <ConnectionSteps lead={lead}/>
         <div className="connection-history-actions">
           {link ? <a href={link} target="_blank" rel="noopener noreferrer"><WhatsappLogo size={18} /> WhatsApp</a>
             : <button onClick={() => onOpen(lead.companyName)}>Ver representantes</button>}

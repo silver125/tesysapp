@@ -4,12 +4,12 @@ export type HelpItem = { question: string; answer: string };
 
 const DOCTOR_FAQ: HelpItem[] = [
   {
-    question: 'O que é "Avisar interesse"?',
-    answer: 'Você notifica a empresa sobre seu interesse em um produto, evento ou workshop. Seu WhatsApp continua privado até você aprovar um pedido de contato.',
+    question: 'O que é "Tenho interesse"?',
+    answer: 'Você notifica a empresa sobre seu interesse em um representante, produto, evento ou workshop. Seu WhatsApp continua privado até você aprovar um pedido de contato.',
   },
   {
-    question: 'O que é "Pedir permissão para WhatsApp" (lado empresa)?',
-    answer: 'Quando você avisa interesse, a empresa pode pedir permissão para falar com você. Você aprova na home — só então seu número é liberado.',
+    question: 'Como autorizo o contato?',
+    answer: 'Use "Quero receber contato" e confirme, ou responda em Contatos > Convites em até 7 dias. Abrir o WhatsApp é uma ação separada.',
   },
   {
     question: 'A Tessy tem chat interno?',
@@ -40,7 +40,7 @@ const COMPANY_FAQ: HelpItem[] = [
   },
   {
     question: 'Como falo com o médico?',
-    answer: 'Clique em "Pedir permissão para WhatsApp". O médico precisa aprovar. Depois, você conversa no WhatsApp dele.',
+    answer: 'Use "Enviar convite" e aguarde até 7 dias. Se o médico já autorizou o contato, use "Aceitar e conversar".',
   },
   {
     question: 'Por que o médico precisa aprovar?',

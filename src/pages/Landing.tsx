@@ -65,7 +65,7 @@ const faqs = [
   ],
   [
     'Quem pode receber meu WhatsApp?',
-    'Você autoriza o compartilhamento ao aceitar um convite de conexão ou solicitar contato sobre um produto. Ao abrir uma conversa no WhatsApp, o envio da mensagem fica por sua conta.',
+    'Você autoriza o compartilhamento ao aceitar um convite de conexão ou confirmar que deseja receber contato. Ao abrir uma conversa no WhatsApp, o envio da mensagem fica por sua conta.',
   ],
   [
     'Como cadastro minha empresa e meus representantes?',

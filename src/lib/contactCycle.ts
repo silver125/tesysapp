@@ -13,6 +13,10 @@ export function expiresAt(timestamp: number) {
   return date.getTime();
 }
 
+export function invitationDeadline(lead: Lead) {
+  return Date.parse(lead.connectionRequestedAt || lead.createdAt) + 7 * 86400000;
+}
+
 export function contactCycle(leads: Lead[], now: number) {
   const ordered = [...leads].sort((a,b)=>lastContact(b)-lastContact(a));
   const seen = new Set<string>();
@@ -20,9 +24,34 @@ export function contactCycle(leads: Lead[], now: number) {
   const expired: Lead[] = [];
   for (const lead of ordered) {
     const key = lead.companyId + ':' + lead.doctorId;
-    if (!lead.archived && expiresAt(lastContact(lead)) > now) active.push(lead);
+    if (expiresAt(lastContact(lead)) > now) {
+      if (!lead.archived && !lead.invitationClosedAt &&
+        (lead.connectionStatus !== 'requested' || now < invitationDeadline(lead))) active.push(lead);
+    }
     else if (!seen.has(key) && !lead.archived) expired.push(lead);
     seen.add(key);
   }
   return {active, expired};
+}
+
+// Group only unapproved interests. The invitation always uses the primary item's own ID.
+export function groupInterests(leads: Lead[]) {
+  const groups = new Map<string, Lead>();
+  const result: Lead[] = [];
+  for (const lead of leads) {
+    if (lead.contactConsentAt || (lead.connectionStatus && lead.connectionStatus !== 'none')) {
+      result.push(lead);
+      continue;
+    }
+    const key = lead.companyId + ':' + lead.doctorId;
+    const first = groups.get(key);
+    if (first) {
+      (first.relatedInterests ??= []).push({name:lead.itemName,intent:lead.intent});
+    } else {
+      const copy = {...lead};
+      groups.set(key,copy);
+      result.push(copy);
+    }
+  }
+  return result;
 }
