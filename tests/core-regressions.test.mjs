@@ -202,3 +202,16 @@ test('company navigation keeps internal pages under the correct visible section'
   for (const tab of ['locations','representatives']) assert.equal(companyNavActiveKey(tab), 'company');
   assert.equal(companyNavActiveKey('leads'), 'leads');
 });
+
+test('business errors never trigger a second insert with stripped fields', async () => {
+  for (const code of ['P0001','23505','42501']) {
+    let calls = 0;
+    const client = { from: () => ({ insert: async () => {
+      calls++;
+      return { error: { code, message: 'Rejected' } };
+    } }) };
+    const result = await insertLeadResilient(client, { id: 'lead', message: 'test' });
+    assert.equal(result.error.code, code);
+    assert.equal(calls, 1);
+  }
+});

@@ -20,3 +20,7 @@ test('recent approval blocks renewal until the exact anniversary',()=>{
  assert.deepEqual(contactCycle([old,lead],now-1),{active:[lead],expired:[]});
  assert.deepEqual(contactCycle([old,lead],now),{active:[],expired:[lead]});
 });
+test('archived contacts stay out of active and renewal lists',()=>{
+ const recent={...old,createdAt:'2026-12-15',archived:true};
+ assert.deepEqual(contactCycle([old,recent],now),{active:[],expired:[]});
+});

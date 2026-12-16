@@ -15,7 +15,7 @@ export async function fetchCompanyLogos(companyIds: string[]): Promise<Record<st
       const avatar = row.avatar_url?.trim();
       if (avatar) logos[row.id] = avatar;
     }
-    if (Object.keys(logos).length > 0) return logos;
+    return logos;
   }
 
   const { data } = await supabase

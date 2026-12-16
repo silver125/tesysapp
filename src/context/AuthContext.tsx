@@ -274,12 +274,12 @@ function writeLocalLead(lead: Lead) {
   }
 }
 
-function removeLocalEventLead(companyId: string, eventId: string, doctorId: string, eventName?: string) {
+function removeLocalEventLead(companyId: string, eventId: string, doctorId: string) {
   try {
     const next = readLocalLeads(companyId).filter(lead => !(
       lead.doctorId === doctorId
       && lead.itemType === 'event'
-      && (lead.itemId === eventId || (eventName ? lead.itemName === eventName : false))
+      && lead.itemId === eventId
       && lead.intent === 'event_interest'
     ));
     localStorage.setItem(`tessy-leads-${companyId}`, JSON.stringify(next));
@@ -350,18 +350,6 @@ function markLocalOnboardingDone(userId: string, completedAt: string) {
   }
 }
 
-async function syncEventRegistrationCount(eventId: string): Promise<number | null> {
-  if (!isSupabaseConfigured) return null;
-
-  const { data, error } = await supabase.rpc('sync_event_registered_count', { p_event_id: eventId });
-  if (error) {
-    return null;
-  }
-
-  const count = typeof data === 'number' ? data : Number(data);
-  return Number.isFinite(count) ? count : null;
-}
-
 // ── Provider ─────────────────────────────────────────────────────────────────
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser]       = useState<User | null>(null);
@@ -376,10 +364,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [leads,    setLeads]    = useState<Lead[]>([]);
   const [locations, setLocations] = useState<Location[]>([]);
   const [representatives, setRepresentatives] = useState<Representative[]>([]);
-  const [registeredEventIds, setRegisteredEventIds] = useState<Set<string>>(new Set());
+  const leadRequest = useRef(0);
   const userId = user?.id;
 
   const refreshLeads = useCallback(async () => {
+    const request = ++leadRequest.current;
     if (!userId || !user?.role) {
       setLeads([]);
       return;
@@ -391,30 +380,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const baseQuery = supabase
-      .from('leads')
-      .select('*')
-      .order('created_at', { ascending: false });
-
-    let { data, error } = await (user.role === 'empresa'
-      ? baseQuery.eq('company_id', userId)
-      : baseQuery.eq('doctor_id', userId));
-
+    const { data, error } = await (user.role === 'empresa'
+      ? supabase.rpc('company_contact_rows')
+      : supabase.from('leads').select('*').eq('doctor_id', userId).order('created_at', { ascending: false }));
+    if (request !== leadRequest.current) return;
     if (error) {
-      const plainQuery = supabase
-        .from('leads')
-        .select('*')
-        .order('created_at', { ascending: false });
-      ({ data, error } = await (user.role === 'empresa'
-        ? plainQuery.eq('company_id', userId)
-        : plainQuery.eq('doctor_id', userId)));
-      if (error) {
-        console.error('[Tessy] Não foi possível atualizar conexões:', error.message);
-        return;
-      }
+      console.error('[Tessy] Não foi possível atualizar conexões:', error.message);
+      return;
     }
-
-    const remote = (data ?? []).map(r => dbToLead(r as Record<string, unknown>));
+    const remote = ((data ?? []) as Record<string, unknown>[]).map(dbToLead);
     setLeads(remote.filter((lead, index, arr) => arr.findIndex(other => isSameLead(other, lead)) === index));
   }, [userId, user?.role]);
 
@@ -455,17 +429,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [userId]);
 
-  // Carrega IDs de eventos em que o usuário já clicou "Tenho interesse" (localStorage)
-  useEffect(() => {
-    if (!userId) { setRegisteredEventIds(new Set()); return; }
-    try {
-      const stored = localStorage.getItem(`tessy-registered-${userId}`);
-      if (stored) setRegisteredEventIds(new Set(JSON.parse(stored)));
-    } catch {
-      /* ignore */
-    }
-  }, [userId]);
-
   useEffect(() => {
     refreshLeads();
   }, [refreshLeads]);
@@ -493,7 +456,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const platformEmpty = isConfirmedEmptyCatalog([mappedEvents, mappedProducts, mappedCourses, mappedLocations, mappedReps]);
 
     if (platformEmpty) {
-      clearLocalTessyData();
       setEvents([]);
       setProducts([]);
       setCourses([]);
@@ -503,27 +465,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     if (mappedEvents) setEvents(mappedEvents);
-    void Promise.all(
-      (mappedEvents ?? []).map(async event => {
-        const count = await syncEventRegistrationCount(event.id);
-        return count === null ? null : { id: event.id, count };
-      }),
-    ).then(results => {
-      const countByEvent = new Map(
-        results
-          .filter((result): result is { id: string; count: number } => result !== null)
-          .map(result => [result.id, result.count]),
-      );
-
-      if (countByEvent.size === 0) return;
-      setEvents(prev => prev.map(event => {
-        const count = countByEvent.get(event.id);
-        return count === undefined || event.registeredCount === count
-          ? event
-          : { ...event, registeredCount: count };
-      }));
-    });
-
     if (mappedProducts) setProducts(mergeLocalProducts(mappedProducts, { role: user?.role, companyId: user?.id }));
     if (mappedCourses) setCourses(mappedCourses);
     if (mappedLocations) setLocations(mappedLocations);
@@ -1080,119 +1021,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setEvents(prev => prev.map(event => event.id === id ? dbToEvent(saved) : event));
   };
 
-  // ── Registrar interesse em evento (incrementa registered_count) ──
-  const registerInterest = async (eventId: string) => {
-    if (!user) throw new Error('Você precisa estar logado.');
-    assertSupabaseConfigured();
-    if (registeredEventIds.has(eventId)) return; // já inscrito
-
-    // Busca contagem atual
-    const { data: row, error: fetchErr } = await supabase
-      .from('events')
-      .select('registered_count, max_participants')
-      .eq('id', eventId)
-      .single();
-    if (fetchErr || !row) throw new Error('Evento não encontrado.');
-    const current = (row.registered_count as number) ?? 0;
-    const max = (row.max_participants as number) ?? 0;
-    if (max > 0 && current >= max) throw new Error('Evento esgotado.');
-
-    let newCount = await syncEventRegistrationCount(eventId);
-
-    if (newCount === null) {
-      newCount = current + 1;
-      const { error: updErr } = await supabase
-        .from('events')
-        .update({ registered_count: newCount })
-        .eq('id', eventId);
-      if (updErr) {
-        // Algumas políticas RLS podem bloquear update do evento para médicos.
-        // A conexão principal é registrada em leads; a contagem local continua otimista.
-        console.warn('Não foi possível atualizar a contagem remota do evento:', updErr.message);
-      }
-    }
-
-    // Atualiza estado local + persiste inscrição no localStorage
-    setEvents(prev => prev.map(e => e.id === eventId ? { ...e, registeredCount: newCount } : e));
-    const next = new Set(registeredEventIds);
-    next.add(eventId);
-    setRegisteredEventIds(next);
-    try {
-      localStorage.setItem(`tessy-registered-${user.id}`, JSON.stringify([...next]));
-    } catch {
-      /* ignore */
-    }
-  };
-
-  // ── Cancelar interesse em evento (decrementa registered_count) ──
   const cancelEventInterest = async (eventId: string) => {
-    if (!user) throw new Error('Você precisa estar logado.');
+    if (user?.role !== 'medico') throw new Error('Entre com o perfil médico.');
     assertSupabaseConfigured();
-    if (!registeredEventIds.has(eventId)) return;
-
-    const { data: row, error: fetchErr } = await supabase
-      .from('events')
-      .select('registered_count, company_id, title')
-      .eq('id', eventId)
-      .single();
-    if (fetchErr || !row) throw new Error('Evento não encontrado.');
-
-    const eventName = (row.title as string) || events.find(e => e.id === eventId)?.title;
-    const companyId = (row.company_id as string) || events.find(e => e.id === eventId)?.companyId;
-    if (companyId) {
-      removeLocalEventLead(companyId, eventId, user.id, eventName);
-      setLeads(prev => prev.filter(lead => !(
-        lead.companyId === companyId
-        && lead.doctorId === user.id
-        && lead.itemType === 'event'
-        && (lead.itemId === eventId || (eventName ? lead.itemName === eventName : false))
-        && lead.intent === 'event_interest'
-      )));
-
-      await supabase
-        .from('leads')
-        .delete()
-        .eq('company_id', companyId)
-        .eq('doctor_id', user.id)
-        .eq('item_type', 'event')
-        .eq('item_id', eventId)
-        .eq('intent', 'event_interest');
-
-      if (eventName) {
-        await supabase
-          .from('leads')
-          .delete()
-          .eq('company_id', companyId)
-          .eq('doctor_id', user.id)
-          .eq('item_type', 'event')
-          .eq('item_name', eventName)
-          .eq('intent', 'event_interest');
-      }
-    }
-
-    const current = (row.registered_count as number) ?? 0;
-    let newCount = await syncEventRegistrationCount(eventId);
-
-    if (newCount === null) {
-      newCount = Math.max(0, current - 1);
-      const { error: updErr } = await supabase
-        .from('events')
-        .update({ registered_count: newCount })
-        .eq('id', eventId);
-      if (updErr) {
-        console.warn('Não foi possível atualizar a contagem remota do evento:', updErr.message);
-      }
-    }
-
-    setEvents(prev => prev.map(e => e.id === eventId ? { ...e, registeredCount: newCount } : e));
-    const next = new Set(registeredEventIds);
-    next.delete(eventId);
-    setRegisteredEventIds(next);
-    try {
-      localStorage.setItem(`tessy-registered-${user.id}`, JSON.stringify([...next]));
-    } catch {
-      /* ignore */
-    }
+    const { data, error } = await supabase.from('leads').delete()
+      .eq('doctor_id', user.id).eq('item_type', 'event')
+      .eq('item_id', eventId).eq('intent', 'event_interest').select('company_id');
+    if (error) throw new Error(error.message);
+    for (const row of data ?? []) removeLocalEventLead(row.company_id, eventId, user.id);
+    await Promise.all([refreshData(), refreshLeads()]);
   };
 
   // ── Produtos ──
@@ -1559,17 +1396,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (duplicate) {
         const dupId = await findExistingLeadId();
         if (!dupId) throw new Error('Não foi possível confirmar o contato. Atualize a página e tente novamente.');
-        const leadId = dupId;
-        const persisted = { ...lead, id: leadId };
-        writeLocalLead(persisted);
-        mergeLeadInState(persisted);
-        return existingResult(leadId);
+        return existingResult(dupId);
       }
       throw new Error(insertError.message);
     }
 
     writeLocalLead(lead);
     mergeLeadInState(lead);
+    if (lead.intent === 'event_interest') void refreshData();
 
     const pointsAwarded = user.role === 'medico'
       ? await awardInterestPoints(lead.id)
@@ -1630,7 +1464,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       deleteEvent, deleteProduct, deleteCourse,
       updateEvent,
       refreshData,
-      registerInterest, cancelEventInterest, registeredEventIds,
+      cancelEventInterest,
     }}>
       {children}
     </AuthContext.Provider>

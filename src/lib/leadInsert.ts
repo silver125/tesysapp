@@ -71,27 +71,5 @@ export async function insertLeadResilient(
   client: SupabaseClient,
   lead: Pick<Lead, 'id' | 'companyId' | 'doctorId' | 'doctorName' | 'doctorSpecialty' | 'itemType' | 'itemName' | 'intent' | 'itemId' | 'message' | 'createdAt' | 'companyName'>,
 ): Promise<{ error: { message: string; code?: string } | null; omittedColumns: string[] }> {
-  const full = buildMinimalLeadPayload(lead);
-  const coreOnly: Record<string, unknown> = {
-    company_id: lead.companyId,
-    doctor_id: lead.doctorId,
-    item_type: lead.itemType,
-    item_name: lead.itemName,
-    intent: lead.intent,
-  };
-  if (lead.id) coreOnly.id = lead.id;
-  if (lead.itemId) coreOnly.item_id = lead.itemId;
-
-  const attempts = [full, coreOnly];
-  let lastResult: { error: { message: string; code?: string } | null; omittedColumns: string[] } = {
-    error: { message: 'Não foi possível registrar interesse.' },
-    omittedColumns: [],
-  };
-
-  for (const payload of attempts) {
-    lastResult = await tryInsert(client, payload);
-    if (!lastResult.error) return lastResult;
-  }
-
-  return lastResult;
+  return tryInsert(client, buildMinimalLeadPayload(lead));
 }

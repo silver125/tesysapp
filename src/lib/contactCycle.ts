@@ -20,7 +20,7 @@ export function contactCycle(leads: Lead[], now: number) {
   const expired: Lead[] = [];
   for (const lead of ordered) {
     const key = lead.companyId + ':' + lead.doctorId;
-    if (expiresAt(lastContact(lead)) > now) active.push(lead);
+    if (!lead.archived && expiresAt(lastContact(lead)) > now) active.push(lead);
     else if (!seen.has(key) && !lead.archived) expired.push(lead);
     seen.add(key);
   }

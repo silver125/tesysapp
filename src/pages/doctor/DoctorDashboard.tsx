@@ -1103,14 +1103,14 @@ function WebsiteLink({ url }: { url?: string }) {
 
 /* ─── EventCard (full banner) ─── */
 function EventCard({ ev }: { ev: Event }) {
-  const { registerInterest, registeredEventIds, addLead, leads } = useAuth();
+  const { addLead, leads } = useAuth();
   const [tint1, tint2] = categoryTint(ev.category);
-  const registered = registeredEventIds.has(ev.id) || hasLeadInterest(leads, 'event', ev.id, 'event_interest');
+  const registered = hasLeadInterest(leads, 'event', ev.id, 'event_interest');
   const effectiveRegisteredCount = registered ? Math.max(ev.registeredCount, 1) : ev.registeredCount;
   const totalSeats = ev.maxParticipants || 0;
   const remainingSeats = totalSeats > 0 ? Math.max(0, totalSeats - effectiveRegisteredCount) : 0;
   const pct = totalSeats > 0 ? Math.min(100, Math.round((effectiveRegisteredCount / totalSeats) * 100)) : 0;
-  const full = pct >= 100;
+  const full = totalSeats > 0 && effectiveRegisteredCount >= totalSeats;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const code = companyInitials(ev.companyName);
@@ -1130,11 +1130,6 @@ function EventCard({ ev }: { ev: Event }) {
         intent: 'event_interest',
         message: `Médico demonstrou interesse no evento ${ev.title}.`,
       });
-      try {
-        await registerInterest(ev.id);
-      } catch (countErr) {
-        console.warn('Interesse registrado, mas a contagem de vagas não foi atualizada.', countErr);
-      }
       if (result.pointsAwarded > 0) {
         setErr('');
       }
