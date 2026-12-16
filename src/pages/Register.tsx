@@ -58,7 +58,7 @@ export default function Register() {
       return Boolean(medicalSegment(data.specialty)) && data.company.trim().length > 2 && normalizePhone(data.whatsapp).length >= 12;
     }
     if (step === 2) {
-      return /^\S+@\S+\.\S+$/.test(data.email) && data.password.length >= 6 && data.privacyAccepted;
+      return /^\S+@\S+\.\S+$/.test(data.email.trim()) && data.password.length >= 6 && data.privacyAccepted;
     }
     return false;
   };
@@ -74,6 +74,7 @@ export default function Register() {
   };
 
   const submit = async () => {
+    if (isLoading || !canAdvance()) return;
     setError('');
     try {
       await register({
@@ -98,6 +99,7 @@ export default function Register() {
         return;
       }
       setError(err instanceof Error ? err.message : 'Erro ao criar conta.');
+      requestAnimationFrame(()=>document.querySelector('[role=alert]')?.scrollIntoView({block:'center'}));
     }
   };
 
@@ -204,12 +206,13 @@ export default function Register() {
 
         {/* Error */}
         {error && (
-          <div style={{
+          <div role="alert" style={{
             marginBottom: 20, padding: '13px 14px', borderRadius: 8,
             background: 'rgba(232,69,69,0.08)', border: '1px solid rgba(232,69,69,0.22)',
             color: 'var(--danger)', fontSize: 14,
           }}>
             {error}
+            {(/já está cadastrado|conta foi criada/.test(error)) && <Link to="/entrar" state={{email:data.email.trim()}} style={{display:'block',marginTop:8,fontWeight:600}}>Entrar com este e-mail</Link>}
           </div>
         )}
 

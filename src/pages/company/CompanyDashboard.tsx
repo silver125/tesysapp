@@ -8,7 +8,7 @@ import { House, ChatCircleDots, SquaresFour, Storefront, ArrowLeft } from '@phos
 import CompanyWorkspace from '../../components/company/CompanyWorkspace';
 import { eventCapacityError } from '../../lib/persistedUpdates';
 import { openProfileSettings } from '../../lib/profileSettingsEvents';
-import { medicalSegment } from '../../lib/segments';
+import { MEDICAL_SEGMENTS, medicalSegment } from '../../lib/segments';
 import { runCompanyContactAction } from '../../lib/companyContactAction';
 import { createPortal } from 'react-dom';
 import { groupCompanyContacts } from '../../lib/leadConnections';
@@ -2214,6 +2214,23 @@ function RepresentativesManager({ representatives, company, onAdd, onUpdate, onD
   onUpdate: (id: string, patch: Partial<Pick<Representative, 'name' | 'segment' | 'specialty' | 'region' | 'city' | 'state' | 'whatsapp' | 'email' | 'bio' | 'photoUrl'>>) => Promise<void>;
   onDelete: (id: string) => Promise<void>;
 }) {
+  const [draftSegment,setDraftSegment] = useState('');
+  const [notice,setNotice] = useState('');
+  const [editing,setEditing] = useState('');
+  const [coverage,setCoverage] = useState('');
+  const segment = company.segment || draftSegment;
+  const regions = ['Nacional','Norte','Nordeste','Centro-Oeste','Sudeste','Sul'];
+  async function saveCoverage(rep: Representative) {
+    if (saving || !coverage) return;
+    setSaving(true);setDeleteError('');setNotice('');
+    try {
+      const uf = coverage in BRAZIL_STATES;
+      await onUpdate(rep.id,{state:uf?coverage:'',region:uf?'':coverage,city:coverage===rep.state?rep.city:''});
+      setEditing('');
+      setNotice('Atendimento atualizado para '+coverage+'.');
+    } catch(e) {setDeleteError(e instanceof Error?e.message:'Não foi possível salvar a região.');}
+    finally {setSaving(false);}
+  }
   const [name, setName] = useState('');
   const [specialty, setSpecialty] = useState('');
   const [city, setCity] = useState('');
@@ -2271,7 +2288,7 @@ function RepresentativesManager({ representatives, company, onAdd, onUpdate, onD
     if (saving) return;
     if (!name.trim()) { setError('Informe o nome do representante.'); return; }
     if (whatsapp.trim() && !buildWhatsappLink(whatsapp)) { setError('Informe um WhatsApp válido com DDD.'); return; }
-    if (!company.segment) { setError('Defina o segmento médico da empresa em Editar perfil.'); return; }
+    if (!segment) { setError('Selecione o segmento médico abaixo do nome.'); return; }
     if (!specialty.trim()) { setError('Informe a área: skincare, tecnologias ou parcerias.'); return; }
     if (!stateUf.trim() && !region.trim()) { setError('Informe a UF ou a região de atendimento.'); return; }
     if (stateUf && !(stateUf in BRAZIL_STATES)) { setError('Selecione uma UF válida.'); return; }
@@ -2286,7 +2303,7 @@ function RepresentativesManager({ representatives, company, onAdd, onUpdate, onD
         companyName: company.name,
         name: name.trim(),
         specialty: specialty.trim() || undefined,
-        segment: company.segment,
+        segment,
         region: region.trim() || undefined,
         city: city.trim() || undefined,
         state: stateUf.trim() || undefined,
@@ -2295,6 +2312,7 @@ function RepresentativesManager({ representatives, company, onAdd, onUpdate, onD
         bio: bio.trim() || undefined,
         photoUrl,
       });
+      setNotice(name.trim()+' cadastrado em '+segment+'. Atendimento em '+(stateUf || region)+'.');
       reset();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erro ao salvar representante.');
@@ -2326,7 +2344,13 @@ function RepresentativesManager({ representatives, company, onAdd, onUpdate, onD
       }}>
         <ProfilePhotoField label="FOTO DO REPRESENTANTE" preview={photo.preview} onChange={setPhotoDraft} />
         <WField label="NOME DO REPRESENTANTE" value={name} onChange={setName} placeholder="Ex: Ana Souza" />
-        <div className="segment-notice">{company.segment ? <>Segmento médico: <strong>{company.segment}</strong></> : <>Selecione o segmento da empresa em <button type="button" onClick={openProfileSettings}>Editar perfil</button>.</>}</div>
+        {company.segment ? <div className="segment-notice">Segmento médico · <strong>{company.segment}</strong></div> :
+          <label className="segment-field">Segmento médico da empresa
+            <select required value={draftSegment} onChange={e=>{setDraftSegment(e.target.value);setError('');}}>
+              <option value="">Selecione</option>{MEDICAL_SEGMENTS.map(item=><option key={item}>{item}</option>)}
+            </select>
+            <small>Ao cadastrar, este segmento também será salvo no perfil da empresa.</small>
+          </label>}
         <WField label="TIPO DE ATUAÇÃO COMERCIAL" value={specialty} onChange={setSpecialty} placeholder="Skincare, tecnologias, parcerias..." />
         <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 12 }}>
           <WField label="CIDADE ATENDIDA (opcional)" value={city} onChange={setCity} placeholder="São Paulo" />
@@ -2357,6 +2381,7 @@ function RepresentativesManager({ representatives, company, onAdd, onUpdate, onD
         </button>
       </div>
 
+      {notice && <p role="status" className="segment-notice">{notice}</p>}
       {/* List */}
       {deleteError && (
         <div style={{ marginBottom: 12, padding: '10px 12px', borderRadius: 10, background: 'rgba(242,92,84,0.1)', color: '#F25C54', fontSize: 12.5 }}>
@@ -2389,8 +2414,20 @@ function RepresentativesManager({ representatives, company, onAdd, onUpdate, onD
                   </div>
                   <div style={{ marginTop: 8, fontSize: 15, fontWeight: 560, color: 'var(--ink)' }}>{rep.name}</div>
                   <div style={{ marginTop: 3, fontSize: 12, color: 'var(--muted)', lineHeight: 1.4 }}>
-                    {[rep.city, rep.state].filter(Boolean).join(' · ') || rep.region || 'Região não informada'}
+                    Atendimento · {rep.region || [rep.city, rep.state].filter(Boolean).join(' · ') || 'Região não informada'}
                   </div>
+                  {editing===rep.id ? <div style={{marginTop:10}}>
+                    <label className="segment-field">Área de atendimento
+                      <select value={coverage} onChange={e=>setCoverage(e.target.value)}>
+                        <option value="">Selecione</option>
+                        <optgroup label="Regiões">{regions.map(r=><option key={r}>{r}</option>)}</optgroup>
+                        <optgroup label="Estados">{Object.entries(BRAZIL_STATES).map(([uf,label])=><option key={uf} value={uf}>{label}</option>)}</optgroup>
+                      </select>
+                    </label>
+                    {rep.city && coverage!==rep.state && <small>A cidade anterior será removida.</small>}
+                    <button className="listings-action secondary" disabled={saving || !coverage} onClick={()=>void saveCoverage(rep)}>Salvar região</button>
+                    <button className="experience-text-button" disabled={saving} onClick={()=>setEditing('')}>Cancelar</button>
+                  </div> : <button className="experience-text-button" onClick={()=>{setEditing(rep.id);setCoverage(rep.state || rep.region || '');}}>Editar atendimento</button>}
                   {company.segment && (rep.segment || medicalSegment(rep.specialty)) !== company.segment && (
                     <button type="button" className="listings-action secondary" disabled={classifyingId !== null}
                       onClick={() => { void classifyRepresentative(rep.id); }} style={{ marginTop: 10 }}>

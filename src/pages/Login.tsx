@@ -11,7 +11,7 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const flash = (location.state as { message?: string } | null)?.message;
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState((location.state as {email?:string} | null)?.email ?? '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 

@@ -21,7 +21,7 @@ export function readPendingRegistration(userId: string, email: string): PendingR
     const raw = localStorage.getItem(PENDING_REG_KEY);
     if (!raw) return null;
     const pending = JSON.parse(raw) as PendingRegistration;
-    if (pending.userId !== userId && pending.email.toLowerCase() !== email.toLowerCase()) {
+    if (pending.userId !== userId || pending.profile.id !== userId || pending.email.trim().toLowerCase() !== email.trim().toLowerCase()) {
       return null;
     }
     return pending;

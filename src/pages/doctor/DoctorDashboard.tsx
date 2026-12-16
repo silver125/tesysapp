@@ -30,7 +30,7 @@ import {
 import { buildWhatsappLink, categoryTint, companyInitials, companyTint } from '../../lib/uiHelpers';
 import {
   buildRepresentativeProfiles,
-  selectContactShortlist,
+  prioritizeCoverage,
   representativeInitials,
   representativeDisplayName,
   representativeDisplayImageUrl,
@@ -314,7 +314,9 @@ export default function DoctorDashboard() {
     return matchQ && matchFilter;
   });
   const productChips = productCategoryChips(products);
-  const representatives = sortByDoctorInterests(
+  const uf = user?.crmState?.trim().toUpperCase();
+  const preferredState = uf && BRAZIL_STATES[uf] ? uf : 'all';
+  const representatives = prioritizeCoverage(sortByDoctorInterests(
     buildRepresentativeProfiles(events, products, courses, locations, user, registeredReps, companyLogos)
       .filter(rep => matchesSegment(rep, segment) && matchesGeography(rep.regionKeys, macroRegion, stateFilter)),
     doctorInterests,
@@ -326,16 +328,13 @@ export default function DoctorDashboard() {
       ...rep.events.map(e => e.title),
       ...rep.events.map(e => e.category),
     ],
-  );
-  const filtRepresentatives = representatives.filter(rep => {
-    return matchesRepresentativeSearch(rep, search)
-;
-  });
+  ), preferredState);
+  const filtRepresentatives = representatives.filter(rep => matchesRepresentativeSearch(rep, search));
   const companyMatches = buildCompanyMatches(events, products, courses, locations);
-  const homeState = stateFilter !== 'all' ? stateFilter : user?.crmState && BRAZIL_STATES[user.crmState.toUpperCase()] ? user.crmState.toUpperCase() : 'all';
-  const homeRepresentatives = selectContactShortlist(representatives.filter(rep => Boolean(buildWhatsappLink(rep.whatsapp))), homeState);
+  const homeRepresentatives = representatives.filter((rep,i,all)=>all.findIndex(item=>item.companyId===rep.companyId)===i).slice(0,2);
   function exploreRepresentatives() {
-    setStateFilter(homeState);
+    setMacroRegion('all');
+    setStateFilter('all');
     openTab('representatives');
   }
   const homeFeed = buildHomeFeed(homeProductPool, homeEvents, homeWorkshops, []);
@@ -417,10 +416,10 @@ export default function DoctorDashboard() {
             {pendingConnections.length > 0 && <ActionRow title="Empresas querem falar com você" description="Você decide quem pode acessar seu contato" icon={<EnvelopeSimple size={25} />} badge={pendingConnections.length} onClick={scrollToPendingConnections} />}
             <section className="experience-panel">
               <div className="experience-heading"><h2>Encontre seu próximo contato</h2><Users size={22} aria-hidden="true" /></div>
-              <p className="experience-muted">{segment || 'Sua especialidade'} · {homeState === 'all' ? 'Todo o Brasil' : homeState}</p>
+              <p className="experience-muted">{segment || 'Sua especialidade'} · {preferredState === 'all' ? 'Todo o Brasil' : 'Prioridade para ' + preferredState}</p>
               {homeRepresentatives.length ? homeRepresentatives.slice(0, 2).map(rep => <article className="experience-person" key={rep.id}>
                 <div className="experience-person__head"><RepAvatar rep={rep} size={44} /><div><h3>{representativeDisplayName(rep)}</h3><p>{rep.companyName}</p></div></div>
-                <p className="experience-muted">{rep.specialty} · {rep.regionLabel}</p>
+                <p className="experience-muted">{rep.specialty} · Atendimento em {rep.regionLabel}</p>
                 {repTools(rep)}
                 <RepresentativeWhatsapp rep={rep} />
               </article>) : <div className="experience-empty"><p>Ainda não há representantes disponíveis para este perfil.</p><p>Explore outras especialidades ou regiões.</p></div>}

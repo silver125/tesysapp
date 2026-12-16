@@ -14,3 +14,13 @@ export function loginErrorMessage(error: { code?: string; status?: number; name?
   }
   return 'Não foi possível entrar agora. Tente novamente em alguns instantes.';
 }
+
+export function registrationErrorMessage(error: {code?:string; status?:number; message?:string}): string {
+  if (error.code === 'user_already_exists' || error.code === 'email_exists' || /already registered/i.test(error.message ?? '')) {
+    return 'Este e-mail já está cadastrado. Entre na sua conta ou recupere a senha.';
+  }
+  if (error.code === 'weak_password') return 'Escolha uma senha mais forte, com letras, números e símbolos.';
+  if (error.status === 429) return 'Muitas tentativas. Aguarde alguns minutos antes de tentar de novo.';
+  if (error.code === 'email_address_invalid') return 'Confira o endereço de e-mail.';
+  return 'Não foi possível concluir o cadastro. Confira os dados e tente novamente.';
+}

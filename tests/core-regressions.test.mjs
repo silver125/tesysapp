@@ -8,7 +8,7 @@ import ts from 'typescript';
 
 // Compile just the pure modules into an isolated CommonJS directory; no database is contacted.
 const output = mkdtempSync(join(tmpdir(), 'tessy-regressions-'));
-for (const file of ['segments', 'geography', 'representatives', 'uiHelpers', 'commercialConnect', 'leadConnections', 'leadInsert', 'dbSchema', 'persistedUpdates', 'catalogRead', 'loginError', 'catalogSearch', 'companyNavActiveKey']) {
+for (const file of ['pendingRegistration', 'segments', 'geography', 'representatives', 'uiHelpers', 'commercialConnect', 'leadConnections', 'leadInsert', 'dbSchema', 'persistedUpdates', 'catalogRead', 'loginError', 'catalogSearch', 'companyNavActiveKey']) {
   const source = readFileSync(new URL(`../src/lib/${file}.ts`, import.meta.url), 'utf8');
   const target = join(output, 'lib', `${file}.js`);
   mkdirSync(dirname(target), { recursive: true });
@@ -214,4 +214,33 @@ test('business errors never trigger a second insert with stripped fields', async
     assert.equal(result.error.code, code);
     assert.equal(calls, 1);
   }
+});
+
+test('registration recovery belongs to the same identity and profile', t => {
+  const { readPendingRegistration } = require(join(output,'lib/pendingRegistration.js'));
+  const pending = {userId:'a',email:'a@example.invalid',profile:{id:'a'}};
+  const original = Object.getOwnPropertyDescriptor(globalThis,'localStorage');
+  Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:()=>JSON.stringify(pending)}});
+  t.after(()=>{if(original)Object.defineProperty(globalThis,'localStorage',original);else delete globalThis.localStorage;});
+  assert.deepEqual(readPendingRegistration('a','A@example.invalid'),pending);
+  assert.equal(readPendingRegistration('b',pending.email),null);
+  assert.equal(readPendingRegistration('a','b@example.invalid'),null);
+  pending.profile.id='b';
+  assert.equal(readPendingRegistration('a',pending.email),null);
+});
+test('duplicate registration directs to login and never displays internal errors',()=>{
+  const {registrationErrorMessage}=require(join(output,'lib/loginError.js'));
+  assert.match(registrationErrorMessage({code:'user_already_exists'}),/já está cadastrado/);
+  assert.doesNotMatch(registrationErrorMessage({message:'internal error'}),/internal error/);
+});
+
+test('CRM state ranks nearby representatives without hiding other regions',()=>{
+  const south={companyId:'south',regionKeys:['Sul'],regionLabel:'Sul'};
+  const sp={companyId:'near',regionKeys:['Sudeste']};
+  const all={companyId:'national',regionKeys:['Nacional']};
+  const input=[south,sp,all];
+  assert.deepEqual(regions.prioritizeCoverage(input,'SP'),[sp,all,south]);
+  assert.deepEqual(regions.prioritizeCoverage([south],'SP'),[south]);
+  assert.equal(regions.matchesRepresentativeRegion(south,'sp'),false);
+  assert.equal(regions.matchesRepresentativeRegion(south,'pr'),true);
 });

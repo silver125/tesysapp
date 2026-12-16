@@ -332,3 +332,13 @@ export function selectContactShortlist(profiles: RepresentativeProfile[], state:
   }
   return result;
 }
+
+/** Region is a ranking preference until the physician explicitly chooses a filter. */
+export function prioritizeCoverage(profiles: RepresentativeProfile[], preferredState: string) {
+  if (preferredState === 'all') return profiles;
+  const local: RepresentativeProfile[] = [], other: RepresentativeProfile[] = [];
+  for (const rep of profiles) {
+    (matchesGeography(rep.regionKeys, 'all', preferredState) ? local : other).push(rep);
+  }
+  return [...local, ...other];
+}

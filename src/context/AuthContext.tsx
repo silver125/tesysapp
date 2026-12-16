@@ -8,7 +8,7 @@ import { assertSupabaseConfigured, isSupabaseConfigured, supabase, upsertProfile
 import { AuthContext } from './authContextValue';
 import type { AuthContextType, RegisterInput } from './authContextValue';
 import { normalizeUserRole } from '../lib/authRoutes';
-import { loginErrorMessage } from '../lib/loginError';
+import { loginErrorMessage, registrationErrorMessage } from '../lib/loginError';
 import { isMissingDbColumnError, isMissingRpcError, omitDbColumns } from '../lib/dbSchema';
 import { insertLeadResilient } from '../lib/leadInsert';
 import { publishProduct } from '../lib/publishProduct';
@@ -356,9 +356,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser]       = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [authReady, setAuthReady] = useState(false);
-  // Ref para bloquear o listener de auth durante o cadastro,
-  // evitando que o trigger do Supabase (role: 'doctor') sobrescreva o role correto
-  const isRegistering = useRef(false);
+  const explicitAuth = useRef(false);
+  const sessionVersion = useRef(0);
   const [events,   setEvents]   = useState<Event[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [courses,  setCourses]  = useState<Course[]>([]);
@@ -419,7 +418,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? row.points
         : Number(row.points ?? NaN);
       setUser(prev => {
-        if (!prev) return prev;
+        if (prev?.id !== userId) return prev;
         const points = Number.isFinite(freshPoints) ? freshPoints : prev.points;
         const whatsapp = (row.whatsapp as string | undefined) ?? prev.whatsapp;
         if (points === prev.points && whatsapp === prev.whatsapp) return prev;
@@ -435,7 +434,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refreshLeads]);
 
   // Carrega eventos/produtos/cursos públicos
+  const catalogRequest = useRef(0);
   const refreshData = useCallback(async () => {
+    const request = ++catalogRequest.current;
     if (!isSupabaseConfigured) return;
     const [evRes, prRes, coRes, loRes, reRes] = await Promise.all([
       supabase.from('events').select('*').order('created_at', { ascending: false }),
@@ -445,6 +446,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       supabase.from('representatives').select('*').order('created_at', { ascending: false }),
     ]);
 
+    if (request !== catalogRequest.current) return;
     if (prRes.error) {
       console.error('[Tessy] Erro ao carregar produtos:', prRes.error.message);
     }
@@ -549,92 +551,73 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshLeads, user?.id, user?.role]);
 
-  // Busca perfil do usuário autenticado (com timeout de 8s)
-  async function fetchProfile(userId: string, email: string): Promise<User | null> {
-    try {
-      const { data, error } = await withTimeout(
-        supabase.from('profiles').select('*').eq('id', userId).single(),
-        8000,
-        'Perfil',
-      );
-      if (error || !data) return null;
+  // A profile read must never turn a network failure into an upsert.
+  async function ensureUserProfile(userId: string, email: string, token: string): Promise<User> {
+    const pending = readPendingRegistration(userId, email);
+    const { data, error } = await withTimeout(
+      supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+      10000, 'Perfil',
+    );
+    if (error) throw new Error('Não foi possível carregar seu perfil. Tente entrar novamente.');
+    if (data) {
+      if (pending) clearPendingRegistration();
       return dbToUser(data as Record<string, unknown>, email);
-    } catch {
-      return null;
     }
+    if (!pending) throw new Error('Perfil incompleto. Entre pelo navegador usado no cadastro para concluir.');
+    await withTimeout(upsertProfileWithToken(token, pending.profile), 12000, 'Salvar perfil');
+    clearPendingRegistration();
+    return dbToUser(pending.profile, email);
   }
 
-  // Inicializa sessão e ouve mudanças de auth
+  useEffect(() => { void refreshData(); }, [refreshData]);
+
+  // INITIAL_SESSION restores the persisted session. Explicit login and signup
+  // resolve their own profiles, without racing the SIGNED_IN notification.
   useEffect(() => {
-    refreshData();
-
-    if (!isSupabaseConfigured) {
-      setAuthReady(true);
-      return;
-    }
-
-    // Timeout de segurança: se Supabase não responder em 5s, libera o app
-    const timeout = setTimeout(() => setAuthReady(true), 5000);
-
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      clearTimeout(timeout);
-      if (session?.user) {
-        const u = await fetchProfile(session.user.id, session.user.email ?? '');
-        setUser(u);
+    if (!isSupabaseConfigured) { setAuthReady(true); return; }
+    let restoring = '';
+    const timeout = setTimeout(() => setAuthReady(true), 12000);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        restoring = '';
+        sessionVersion.current++;
+        setUser(null);
+        setAuthReady(true);
+        return;
       }
-      setAuthReady(true);
-    }).catch(() => {
+      if (explicitAuth.current || (event !== 'INITIAL_SESSION' && event !== 'SIGNED_IN')) return;
+      // The SDK can emit SIGNED_IN then INITIAL_SESSION for one persisted login.
+      if (session && session.user.id === restoring) return;
+      restoring = session?.user.id ?? '';
       clearTimeout(timeout);
-      setAuthReady(true);
+      const version = ++sessionVersion.current;
+      if (!session) { setAuthReady(true); return; }
+      setTimeout(async () => {
+        if (version !== sessionVersion.current) return;
+        try {
+          const profile = await ensureUserProfile(session.user.id, session.user.email ?? '', session.access_token);
+          if (version === sessionVersion.current) setUser(profile);
+        } catch {
+          if (version === sessionVersion.current) restoring = '';
+          // A failed background refresh must not sign out a loaded profile.
+          if (version === sessionVersion.current) setUser(prev => prev?.id === session.user.id ? prev : null);
+        } finally {
+          if (version === sessionVersion.current) setAuthReady(true);
+        }
+      }, 0);
     });
-
-    let cancelled = false;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        // Durante o cadastro, ignorar — o register() vai setar o user correto
-        if (isRegistering.current) return;
-        setTimeout(async () => {
-          if (cancelled) return;
-          if (session?.user) {
-            const u = await fetchProfile(session.user.id, session.user.email ?? '');
-            if (!cancelled && u) setUser(u);
-          } else {
-            setUser(null);
-          }
-        }, 0);
-      }
-    );
-
     return () => {
-      cancelled = true;
+      clearTimeout(timeout);
+      sessionVersion.current++;
       subscription.unsubscribe();
     };
-  }, [refreshData]);
-
-  async function ensureUserProfile(userId: string, email: string, accessToken: string): Promise<User | null> {
-    let u = await fetchProfile(userId, email);
-    if (u) return u;
-
-    const pending = readPendingRegistration(userId, email);
-    if (!pending) return null;
-
-    try {
-      await withTimeout(
-        upsertProfileWithToken(accessToken, pending.profile),
-        12000,
-        'Salvar perfil',
-      );
-      clearPendingRegistration();
-      u = await fetchProfile(userId, email);
-      return u;
-    } catch {
-      return null;
-    }
-  }
+  }, []);
 
   // ── Login ──
   const login = async (email: string, password: string): Promise<User> => {
     assertSupabaseConfigured();
+    explicitAuth.current = true;
+    const version = ++sessionVersion.current;
     setIsLoading(true);
     try {
       const { data, error } = await withTimeout(
@@ -645,10 +628,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (error) throw new Error(loginErrorMessage(error));
       if (!data.user || !data.session) throw new Error('Erro ao entrar. Tente novamente.');
       const u = await ensureUserProfile(data.user.id, data.user.email ?? '', data.session.access_token);
-      if (!u) throw new Error('Perfil não encontrado. Entre em contato com o suporte.');
+      if (version !== sessionVersion.current) throw new Error('Sessão encerrada. Entre novamente.');
       setUser(u);
       return u;
     } finally {
+      explicitAuth.current = false;
       setIsLoading(false);
     }
   };
@@ -681,25 +665,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error('É necessário aceitar a Política de Privacidade e os Termos de Uso.');
     }
     if (!medicalSegment(input.specialty)) throw new Error('Selecione o segmento médico.');
-    isRegistering.current = true;
+    explicitAuth.current = true;
+    const version = ++sessionVersion.current;
     setIsLoading(true);
     try {
       // 1. Cria usuário no Supabase Auth
       const { data: authData, error: authError } = await withTimeout(
         supabase.auth.signUp({
-          email: input.email,
+          email: input.email.trim(),
           password: input.password,
         }),
         15000,
         'Cadastro',
       );
 
-      if (authError) {
-        const msg = authError.message.toLowerCase().includes('already registered')
-          ? 'Este e-mail já está cadastrado. Faça login.'
-          : authError.message || 'Erro ao criar conta.';
-        throw new Error(msg);
-      }
+      if (authError) throw new Error(registrationErrorMessage(authError));
 
       if (!authData.user) {
         throw new Error('Erro ao criar conta. Tente novamente.');
@@ -722,42 +702,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         privacy_policy_version: PRIVACY_POLICY_VERSION,
       };
 
-      // Se confirmação de e-mail está ativa, guarda perfil localmente até o primeiro login.
-      if (!authData.session) {
-        savePendingRegistration({
-          userId: uid,
-          email: input.email,
-          profile: profilePayload,
-        });
-        const err = new Error(EMAIL_CONFIRMATION_REQUIRED);
-        throw err;
-      }
-
-      // 2. Salva perfil via REST direto para evitar qualquer lock interno do Auth.
+      // Persist only the profile (never the password), including when the first
+      // save fails after Auth already created the account.
+      savePendingRegistration({userId:uid, email:input.email.trim(), profile:profilePayload});
+      if (!authData.session) throw new Error(EMAIL_CONFIRMATION_REQUIRED);
       try {
-        await withTimeout(
-          upsertProfileWithToken(authData.session.access_token, profilePayload),
-          12000,
-          'Salvar perfil',
-        );
-      } catch (profileError) {
-        const message = profileError instanceof Error ? profileError.message : 'Tente novamente.';
-        if (/privacy_accepted_at|privacy_policy_version/i.test(message)) {
-          const legacyPayload = omitDbColumns(profilePayload, ['privacy_accepted_at', 'privacy_policy_version']);
-          await withTimeout(
-            upsertProfileWithToken(authData.session.access_token, legacyPayload),
-            12000,
-            'Salvar perfil',
-          );
-        } else {
-          throw new Error('Erro ao salvar perfil: ' + message);
-        }
+        await withTimeout(upsertProfileWithToken(authData.session.access_token, profilePayload),12000,'Salvar perfil');
+      } catch {
+        throw new Error('Sua conta foi criada. Entre neste navegador para concluir o perfil.');
       }
+      clearPendingRegistration();
+      if (version !== sessionVersion.current) throw new Error('Sessão encerrada. Entre novamente.');
 
       const newUser: User = {
         id: uid,
         name: input.name.trim(),
-        email: input.email,
+        email: input.email.trim(),
         role: input.role,
         specialty: input.specialty,
         crm: input.crm,
@@ -775,7 +735,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(newUser);
       return newUser;
     } finally {
-      isRegistering.current = false;
+      explicitAuth.current = false;
       setIsLoading(false);
     }
   };
@@ -1212,7 +1172,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // ── Representantes comerciais ──
   const addRepresentative = async (data: Omit<Representative, 'id' | 'createdAt'>) => {
     assertSupabaseConfigured();
-    const segment = requireCompanySegment(user, data.segment);
+    if (!user || user.role!=='empresa' || user.id!==data.companyId) throw new Error('Entre pelo perfil da empresa.');
+    let specialty = medicalSegment(user.specialty);
+    if (!specialty) {
+      const selected = medicalSegment(data.segment);
+      if (!selected) throw new Error('Selecione o segmento médico da empresa.');
+      const {data:profile,error} = await supabase.from('profiles').update({specialty:selected})
+        .eq('id',user.id).eq('role','empresa').select('specialty').single();
+      if (error || profile?.specialty!==selected) throw new Error('Não foi possível salvar o segmento. Atualize a página e tente novamente.');
+      specialty=selected;
+      setUser(prev=>prev?.id===user.id ? {...prev,specialty:selected}:prev);
+    }
+    const segment = requireCompanySegment({...user,specialty},data.segment);
     const payload = {
       segment,
       company_id:   data.companyId,
@@ -1228,8 +1199,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       photo_url:    data.photoUrl ?? null,
     };
 
-    const { error } = await withTimeout(
-      supabase.from('representatives').insert(payload),
+    const { data: saved, error } = await withTimeout(
+      supabase.from('representatives').insert(payload).select('*').single(),
       12000,
       'Cadastrar representante',
     );
@@ -1239,7 +1210,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
       throw new Error(error.message);
     }
-    refreshData(); // background, não bloqueia
+    if (!saved?.id) throw new Error('Não foi possível confirmar o cadastro.');
+    catalogRequest.current++;
+    setRepresentatives(prev=>[dbToRepresentative(saved),...prev.filter(r=>r.id!==saved.id)]);
+    void refreshData();
   };
 
   const updateRepresentative = async (
