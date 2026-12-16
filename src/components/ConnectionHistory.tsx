@@ -1,3 +1,4 @@
+import { lastContact } from '../lib/contactCycle';
 import { catalogPhoto } from '../lib/catalogPhoto';
 import { useState } from 'react';
 import { WhatsappLogo, MagnifyingGlass } from '@phosphor-icons/react';
@@ -43,7 +44,14 @@ export default function ConnectionHistory({logos,catalog,representatives,pending
     const text = normalized([lead.companyName, lead.itemName, rep?.name].join(' '));
     return (filter === 'all' || filter === stage) && tokens.every(token => text.includes(token));
   }).sort((a,b) => Number(b.stage === 'requested') - Number(a.stage === 'requested')
-    || b.lead.createdAt.localeCompare(a.lead.createdAt));
+    || lastContact(b.lead) - lastContact(a.lead));
+  const companies = new Set<string>();
+  const compact = filtered.filter(row => {
+    if (row.stage === 'requested') return true;
+    if (companies.has(row.lead.companyId)) return false;
+    companies.add(row.lead.companyId);
+    return true;
+  }).slice(0,6);
   const selected = leads.find(lead => lead.id === editing);
   const current = feedback.find(item => item.lead_id === editing);
   async function save(lead: Lead, received: boolean, useful: boolean | null) {
@@ -76,19 +84,19 @@ export default function ConnectionHistory({logos,catalog,representatives,pending
     {notice && <p role="status">{notice}</p>}
     {!filtered.length && <div className="experience-empty">
       <p>{query ? 'Nenhum contato encontrado.' : filter === 'requested' ? 'Tudo em dia. Você não tem pedidos pendentes.' :
-        filter === 'approved' ? 'Você ainda não tem conexões aprovadas.' : 'Seus interesses aparecerão aqui.'}</p>
+        filter === 'approved' ? 'Nenhuma conexão aprovada no último mês.' : 'Nenhum contato ativo no último mês.'}</p>
       {(query || filter !== 'all') && <button className="experience-text-button" onClick={() => { setFilter('all'); setQuery(''); }}>Ver todos os contatos</button>}
     </div>}
-    {(expanded ? filtered : filtered.slice(0, 6)).map(({lead, rep, stage, link, photo}) => {
+    {(expanded ? filtered : compact).map(({lead, rep, stage, link, photo}) => {
       if (stage === 'requested') return <div className="contact-request" key={lead.id}>{renderRequest(lead)}</div>;
       const rating = feedback.find(f => f.lead_id === lead.id);
-      const eligible = stage === 'approved' || lead.intent === 'representative_contact';
+      const eligible = !lead.renewalExpiresAt && (stage === 'approved' || lead.intent === 'representative_contact');
       return <article key={lead.id} className="connection-history-row">
         <div className="contact-identity">
           {photo ? <img className="contact-photo" src={photo} alt="" /> : <div className="contact-initial" aria-hidden="true">{lead.companyName.trim().slice(0,2).toUpperCase()}</div>}
           <div>
             <h3>{rep?.name || lead.itemName || lead.companyName}</h3>
-            <p>{lead.companyName} · <time dateTime={lead.createdAt}>{new Date(lead.createdAt).toLocaleDateString('pt-BR')}</time></p>
+            <p>{lead.companyName} · <time dateTime={new Date(lastContact(lead)).toISOString()}>{new Date(lastContact(lead)).toLocaleDateString('pt-BR')}</time></p>
             <small data-stage={stage}>{stage === 'approved' ? 'Conectado' : lead.connectionStatus === 'requested' ? 'Convite fora do catálogo atual' : 'Interesse registrado'}</small>
             {rating && <p>{!rating.received_reply ? 'Ainda sem retorno' : rating.useful ? 'Conversa útil' : 'Conversa não foi útil'}</p>}
           </div>
@@ -102,7 +110,7 @@ export default function ConnectionHistory({logos,catalog,representatives,pending
         </div>
       </article>;
     })}
-    {filtered.length > 6 && <button className="experience-text-button" onClick={() => setExpanded(!expanded)}>
+    {filtered.length > compact.length && <button className="experience-text-button" onClick={() => setExpanded(!expanded)}>
       {expanded ? 'Mostrar menos' : 'Ver todos (' + filtered.length + ')'}
     </button>}
     <Sheet open={Boolean(selected)} centered label="Avaliar contato" onClose={() => setEditing(null)}>

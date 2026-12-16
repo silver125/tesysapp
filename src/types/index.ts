@@ -111,6 +111,8 @@ export type LeadIntent =
 export type LeadItemType = 'company' | 'product' | 'event' | 'course';
 
 export interface Lead {
+  archived?: boolean;
+  renewalExpiresAt?: string;
   id: string;
   companyId: string;
   companyName: string;

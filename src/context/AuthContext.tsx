@@ -221,6 +221,7 @@ function dbToLead(row: Record<string, unknown>): Lead {
   const doctorAvatarUrl = (doctorProfile?.avatar_url as string | undefined)
     ?? (row.doctor_avatar_url as string | undefined);
   return {
+    archived: row.status === "archived",
     id:              row.id               as string,
     companyId:       row.company_id       as string,
     companyName:     (row.company_name as string | null) || 'Empresa',

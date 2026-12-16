@@ -1,3 +1,5 @@
+import { useContactCycle } from '../../hooks/useContactCycle';
+import { CycleError } from '../../components/ContactRenewals';
 import { useLibrary } from '../../hooks/useLibrary';
 import { Favorite, LibraryNav, LibraryPage, type Section } from './DoctorLibrary';
 import { catalogPhoto } from '../../lib/catalogPhoto';
@@ -336,8 +338,9 @@ export default function DoctorDashboard() {
   }
   const homeFeed = buildHomeFeed(homeProductPool, homeEvents, homeWorkshops, []);
   const doctorLeads = leads.filter(lead => lead.doctorId === user?.id);
-  const pendingConnections = filterLeadsForCatalog(doctorLeads, { events, products, courses, representatives })
-    .filter(lead => lead.connectionStatus === 'requested');
+  const cycle = useContactCycle(doctorLeads,user?.id);
+  const visible = new Set(filterLeadsForCatalog(cycle.active, { events, products, courses, representatives }).map(l=>l.id));
+  const pendingConnections = cycle.active.filter(l=>l.connectionStatus==='requested' && (l.renewalExpiresAt || visible.has(l.id)));
 
   const [inboxVersion, setInboxVersion] = useState(0);
   function scrollToPendingConnections() {
@@ -430,17 +433,23 @@ export default function DoctorDashboard() {
         </div>
       )}
       {tab === 'connections' && <div className="experience-connections">
-        <header className="experience-page-header"><h1>Seus contatos</h1><p>Acompanhe seus interesses e escolha com quem conversar.</p></header>
+        <header className="experience-page-header"><h1>Seus contatos</h1><p>Atividade do último mês. Seus representantes aprovados continuam em Minha agenda.</p></header>
         {nav}
+        <CycleError cycle={cycle} />
         <ConnectionHistory
           key={inboxVersion}
           showRequests={inboxVersion > 0 && pendingConnections.length > 0}
-          leads={doctorLeads}
+          leads={cycle.active}
           logos={companyLogos}
           catalog={[...allProducts, ...allCourses, ...allEvents]}
           representatives={registeredReps}
           pending={pendingConnections}
-          renderRequest={lead => <PendingInboxBanner lead={lead} />}
+          renderRequest={lead => lead.renewalExpiresAt ? <article className="do-request-card">
+            <h3>{lead.companyName} quer renovar o contato</h3>
+            <p className="do-consent-note">Ao aceitar, você compartilha seu WhatsApp com esta empresa até {new Date(lead.renewalExpiresAt).toLocaleDateString('pt-BR')}.</p>
+            <button disabled={cycle.busy} onClick={()=>user?.whatsapp ? void cycle.act(lead.id,'approved') : openProfileSettings()}>{user?.whatsapp ? 'Aceitar renovação' : 'Cadastrar WhatsApp'}</button>
+            <div><button className="experience-text-button" disabled={cycle.busy} onClick={()=>void cycle.act(lead.id,'declined')}>Recusar</button></div>
+          </article> : <PendingInboxBanner lead={lead} />}
           feedback={connectionFeedback.items}
           loading={connectionFeedback.loading}
           error={connectionFeedback.error}

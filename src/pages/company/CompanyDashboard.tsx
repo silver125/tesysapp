@@ -1,3 +1,5 @@
+import { useContactCycle } from '../../hooks/useContactCycle';
+import ContactRenewals from '../../components/ContactRenewals';
 import { catalogPhoto } from '../../lib/catalogPhoto';
 import { useSearchParams } from 'react-router-dom';
 import { House, ChatCircleDots, SquaresFour, Storefront, ArrowLeft } from '@phosphor-icons/react';
@@ -361,12 +363,13 @@ export default function CompanyDashboard() {
   const myReps = (representatives ?? []).filter(r => r.companyId === user?.id);
   const eventById = new Map(myEvents.map(event => [event.id, event]));
   const eventByName = new Map(myEvents.map(event => [event.title, event]));
-  const activeLeads = companyLeads.filter(lead => {
+  const cycle = useContactCycle(companyLeads,user?.id);
+  const activeLeads = cycle.active.filter(lead => {
     if (lead.itemType !== 'event' || lead.intent !== 'event_interest') return true;
     const event = (lead.itemId ? eventById.get(lead.itemId) : undefined) ?? eventByName.get(lead.itemName);
     return Boolean(event);
   });
-  const myLeads = groupCompanyContacts(activeLeads);
+  const myLeads = [...activeLeads.filter(l=>l.renewalExpiresAt), ...groupCompanyContacts(activeLeads.filter(l=>!l.renewalExpiresAt))];
   const [createSkipType, setCreateSkipType] = useState(false);
   const companyInfo = { id: user?.id ?? '', name: user?.company ?? user?.name ?? '', whatsapp: user?.whatsapp, segment: medicalSegment(user?.specialty) };
   const newLeadsCount = myLeads.filter(lead => (lead.connectionStatus ?? 'none') === 'none').length;
@@ -599,6 +602,8 @@ export default function CompanyDashboard() {
 
       {/* ── LEADS ── */}
       {tab === 'leads' && (
+        <>
+        <ContactRenewals cycle={cycle} />
         <LeadInbox
           statusFilter={connectionFilter}
           onStatusFilterChange={showContacts}
@@ -606,6 +611,7 @@ export default function CompanyDashboard() {
           onRequestConnection={requestConnection}
           onStartPublishing={() => openCreate('product')}
         />
+        </>
       )}
 
       {/* ── LOCATIONS ── */}
@@ -1715,7 +1721,7 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
           Seus contatos<span style={{ color: 'var(--accent)' }}>.</span>
         </h1>
         <p style={{ marginTop: 6, color: 'var(--ink-2)', fontSize: 13, lineHeight: 1.45 }}>
-          Aceite os interesses com contato autorizado. Nos demais, solicite a autorização do médico.
+          Atividade do último mês. Renovações dependem da autorização do médico.
         </p>
       </div>
 
@@ -1785,7 +1791,7 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
 
       {leads.length === 0 ? (
         <div className="tessy-panel" style={{ padding: 24 }}>
-          <div style={{ fontSize: 16, color: 'var(--ink)', fontWeight: 560 }}>Nenhum médico interessado ainda.</div>
+          <div style={{ fontSize: 16, color: 'var(--ink)', fontWeight: 560 }}>Nenhum contato ativo no último mês.</div>
           <p style={{ marginTop: 6, fontSize: 13, color: 'var(--ink-2)', lineHeight: 1.45 }}>
             Quando um médico demonstrar interesse em evento, produto ou representante, ele aparecerá aqui para você iniciar a conversa.
           </p>
@@ -1870,7 +1876,7 @@ function LeadInbox({ leads, onRequestConnection, onStartPublishing, statusFilter
                       {!lead.doctorAvatarUrl && safeDoctorName(lead.doctorName).slice(0, 1).toUpperCase()}
                     </div>
                     <div style={{ minWidth: 0 }}>
-                      <Chip color={intent.color}>{intent.label}</Chip>
+                      <Chip color={intent.color}>{lead.renewalExpiresAt ? 'Renovação' : intent.label}</Chip>
                       <div style={{ marginTop: 10, fontSize: 16, color: 'var(--ink)', fontWeight: 560 }}>
                         {safeDoctorName(lead.doctorName)}
                       </div>
