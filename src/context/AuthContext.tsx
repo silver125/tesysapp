@@ -841,7 +841,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = async () => {
     assertSupabaseConfigured();
     await supabase.auth.signOut();
-    clearLocalTessyData();
+    clearLocalTessyData(true);
     setUser(null);
     setEvents([]);
     setProducts([]);

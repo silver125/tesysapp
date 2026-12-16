@@ -1,3 +1,5 @@
+import { useLibrary } from '../../hooks/useLibrary';
+import { Favorite, LibraryNav, LibraryPage, type Section } from './DoctorLibrary';
 import { catalogPhoto } from '../../lib/catalogPhoto';
 import { matchesCatalogQuery } from '../../lib/catalogSearch';
 import ActionRow from '../../components/ActionRow';
@@ -42,7 +44,7 @@ import { fetchCompanyLogos } from '../../lib/companyBranding';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import type { Event, Product, Course, Lead, Location, User, LeadIntent, LeadItemType } from '../../types';
 
-type Tab = 'home' | 'products' | 'events' | 'representatives' | 'connections';
+type Tab = Section | 'home' | 'products' | 'events' | 'representatives' | 'connections';
 type ScheduleLike = { date?: string | null; time?: string | null; start_date?: string | null; event_date?: string | null };
 type CompanyMatch = {
   id: string;
@@ -216,14 +218,33 @@ export default function DoctorDashboard() {
   const courses = allCourses.filter(c => matchesSegment(c, segment) && matchesGeography([c.location ?? '', c.modality === 'online' ? 'online' : ''], macroRegion, stateFilter));
   const products = allProducts.filter(p => matchesSegment(p, segment) && matchesGeography(locations.filter(l => l.companyId === p.companyId).flatMap(l => [l.state ?? '', l.city ?? '']), macroRegion, stateFilter));
   const [tab, setTab] = useDashboardTab<Tab>('home', [
-    'home', 'products', 'events', 'representatives', 'connections',
+    'home', 'products', 'events', 'representatives', 'connections', 'favorites', 'recent', 'agenda',
   ] as const);
+  const section = tab === 'agenda' || tab === 'favorites' || tab === 'recent' ? tab : undefined;
+  const library = useLibrary(user?.id);
+  const [openRep, setOpenRep] = useState<RepresentativeProfile | null>(null);
+  function viewRep(rep: RepresentativeProfile) {
+    library.visit('rep-' + rep.id);
+    setOpenRep(rep);
+  }
   const [search, setSearch] = useState('');
   const [evFilter, setEvFilter] = useState('all');
   const [productFilter, setProductFilter] = useState('all');
-  const [openProduct, setOpenProduct] = useState<Product | null>(null);
-  const [openEvent, setOpenEvent] = useState<Event | null>(null);
-  const [openCourse, setOpenCourse] = useState<Course | null>(null);
+  const [openProduct, displayProduct] = useState<Product | null>(null);
+  const [openEvent, displayEvent] = useState<Event | null>(null);
+  const [openCourse, displayCourse] = useState<Course | null>(null);
+  function setOpenProduct(value: Product | null) {
+    if (value) library.visit("product-" + value.id);
+    displayProduct(value);
+  }
+  function setOpenCourse(value: Course | null) {
+    if (value) library.visit("course-" + value.id);
+    displayCourse(value);
+  }
+  function setOpenEvent(value: Event | null) {
+    if (value) library.visit("event-" + value.id);
+    displayEvent(value);
+  }
   const [companyLogos, setCompanyLogos] = useState<Record<string, string>>({});
   const [searchOpen, setSearchOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState('');
@@ -339,20 +360,35 @@ export default function DoctorDashboard() {
     openTab(k as Tab);
   }
 
+  const nav = <LibraryNav active={section} go={key => openTab(key)} />;
+  function repTools(rep: RepresentativeProfile) {
+    return <div className="library-tools">
+      <button className="library-rep" onClick={() => viewRep(rep)}>Ver perfil</button>
+      <Favorite library={library} id={'rep-' + rep.id} />
+    </div>;
+  }
   return (
     <Layout
       wide={false}
       navItems={NAV_ITEMS}
-      activeKey={['products', 'events', 'representatives'].includes(tab) ? 'search' : tab}
+      activeKey={section ? 'connections' : ['products', 'events', 'representatives'].includes(tab) ? 'search' : tab}
       onNavChange={goTab}
       notificationCount={pendingConnections.length}
       onNotificationClick={scrollToPendingConnections}
     >
 
       {tab !== 'home' && <button type="button" className={tab === 'connections' ? 'experience-back contacts-back' : 'experience-back'} onClick={() => openTab('home')}><ArrowLeft size={18} /> Voltar ao início</button>}
-      {tab !== 'home' && tab !== 'connections' && <MarketScope segment={segment} region={macroRegion} state={stateFilter} onSegment={value => { setSelectedSegment(value); setOpenEvent(null); setOpenProduct(null); setOpenCourse(null); }} onRegion={value => { setMacroRegion(value); setStateFilter(stateAfterRegionChange(value, stateFilter)); }} onState={setStateFilter} />}
+      {!section && tab !== 'home' && tab !== 'connections' && <MarketScope segment={segment} region={macroRegion} state={stateFilter} onSegment={value => { setSelectedSegment(value); setOpenEvent(null); setOpenProduct(null); setOpenCourse(null); }} onRegion={value => { setMacroRegion(value); setStateFilter(stateAfterRegionChange(value, stateFilter)); }} onState={setStateFilter} />}
 
 
+      {section && <>
+        {nav}
+        <LibraryPage key={section} section={section} library={library} leads={doctorLeads}
+          products={allProducts} courses={allCourses} events={allEvents}
+          reps={buildRepresentativeProfiles(allEvents, allProducts, allCourses, locations, user, registeredReps, companyLogos)}
+          product={setOpenProduct} event={setOpenEvent} course={setOpenCourse} representative={viewRep}
+          explore={() => section === 'agenda' ? exploreRepresentatives() : openTab('home')} />
+      </>}
       {tab === 'home' && (
         <div className="experience-home">
           <section className="experience-start">
@@ -364,6 +400,7 @@ export default function DoctorDashboard() {
               <input aria-label="O que você procura?" value={globalQuery} onChange={event => setGlobalQuery(event.target.value)} placeholder="Buscar na Tessy" />
               <button aria-label="Buscar na Tessy" type="submit"><ArrowRight size={22} /></button>
             </form>
+            {nav}
             <div className="experience-choices">
               <ActionRow photo="/catalogo/representantes.jpg" title="Encontrar representantes" description="Veja quem atende sua especialidade" icon={<Users size={25} />} tone="pink" onClick={exploreRepresentatives} />
               <ActionRow photo="/catalogo/produtos.jpg" title="Novos produtos no mercado" description="Soluções e tecnologias para sua prática" icon={<Package size={25} />} tone="blue" onClick={() => { setProductFilter('all'); openTab('products'); }} />
@@ -379,6 +416,7 @@ export default function DoctorDashboard() {
               {homeRepresentatives.length ? homeRepresentatives.slice(0, 2).map(rep => <article className="experience-person" key={rep.id}>
                 <div className="experience-person__head"><RepAvatar rep={rep} size={44} /><div><h3>{representativeDisplayName(rep)}</h3><p>{rep.companyName}</p></div></div>
                 <p className="experience-muted">{rep.specialty} · {rep.regionLabel}</p>
+                {repTools(rep)}
                 <RepresentativeWhatsapp rep={rep} />
               </article>) : <div className="experience-empty"><p>Ainda não há representantes disponíveis para este perfil.</p><p>Explore outras especialidades ou regiões.</p></div>}
               <button className="experience-text-button" onClick={exploreRepresentatives}>Ver representantes <ArrowRight size={17} /></button>
@@ -393,6 +431,7 @@ export default function DoctorDashboard() {
       )}
       {tab === 'connections' && <div className="experience-connections">
         <header className="experience-page-header"><h1>Seus contatos</h1><p>Acompanhe seus interesses e escolha com quem conversar.</p></header>
+        {nav}
         <ConnectionHistory
           key={inboxVersion}
           showRequests={inboxVersion > 0 && pendingConnections.length > 0}
@@ -452,6 +491,7 @@ export default function DoctorDashboard() {
 
       {tab === 'representatives' && (
         <RepresentativesView
+          tools={repTools}
           representatives={filtRepresentatives}
           search={search}
           onSearchChange={setSearch}
@@ -459,18 +499,33 @@ export default function DoctorDashboard() {
         />
       )}
 
+      <Sheet centered open={!!openRep} label="Perfil do representante" onClose={() => setOpenRep(null)}>
+        {openRep && <div style={{padding: '8px 20px 24px', overflowWrap: 'anywhere'}}>
+          <RepAvatar rep={openRep} size={78} />
+          <h2>{representativeDisplayName(openRep)}</h2>
+          <p>{openRep.companyName} · {openRep.regionLabel}</p>
+          <p>{openRep.specialty}</p>
+          {openRep.bio && <p>{openRep.bio}</p>}
+          {representativeOfferSummary(openRep) && <p>{representativeOfferSummary(openRep)}</p>}
+          <div className="library-tools"><Favorite library={library} id={'rep-' + openRep.id} /></div>
+          <RepresentativeWhatsapp rep={openRep} />
+        </div>}
+      </Sheet>
       <Sheet open={openProduct !== null} onClose={() => setOpenProduct(null)}>
         <div style={{ padding: '4px 14px 14px' }}>
+          {openProduct && <div className="library-tools"><Favorite library={library} id={"product-" + openProduct.id} /></div>}
           {openProduct && <ProductCard product={openProduct} />}
         </div>
       </Sheet>
       <Sheet open={openEvent !== null} onClose={() => setOpenEvent(null)}>
         <div style={{ padding: '4px 14px 14px' }}>
+          {openEvent && <div className="library-tools"><Favorite library={library} id={"event-" + openEvent.id} /></div>}
           {openEvent && <EventCard ev={openEvent} />}
         </div>
       </Sheet>
       <Sheet open={openCourse !== null} onClose={() => setOpenCourse(null)}>
         <div style={{ padding: '4px 14px 14px' }}>
+          {openCourse && <div className="library-tools"><Favorite library={library} id={"course-" + openCourse.id} /></div>}
           {openCourse && <CourseCard course={openCourse} />}
         </div>
       </Sheet>
@@ -489,7 +544,7 @@ export default function DoctorDashboard() {
         onOpenCompany={name => { setSearchOpen(false); openTab('representatives', name); }}
         onOpenEvent={ev => { setSearchOpen(false); setOpenEvent(ev); }}
         onOpenProduct={p => { setSearchOpen(false); setOpenProduct(p); }}
-        onOpenRep={name => { setSearchOpen(false); openTab('representatives', name); }}
+        onOpenRep={rep => { setSearchOpen(false); viewRep(rep); }}
       />
     </Layout>
   );
@@ -956,6 +1011,7 @@ function CourseMarketCard({ course, onOpen }: { course: Course; onOpen: () => vo
 
 /* ─── Representatives view ─── */
 function RepresentativesView({
+  tools,
   representatives,
   search,
   onSearchChange,
@@ -964,6 +1020,7 @@ function RepresentativesView({
   representatives: RepresentativeProfile[];
   search: string;
   onSearchChange: (value: string) => void;
+  tools: (rep: RepresentativeProfile) => ReactNode;
   doctorRegion: string;
 }) {
   return (
@@ -1000,6 +1057,7 @@ function RepresentativesView({
                   </div>
                 </div>
               </div>
+              {tools(rep)}
               <RepresentativeWhatsapp rep={rep} />
             </article>;
           })}
@@ -1466,7 +1524,7 @@ function GlobalSearchSheet({
   onOpenCompany: (name: string) => void;
   onOpenEvent: (ev: Event) => void;
   onOpenProduct: (product: Product) => void;
-  onOpenRep: (name: string) => void;
+  onOpenRep: (rep: RepresentativeProfile) => void;
 }) {
   const q = query.trim().toLowerCase();
   const companyHits = companies.filter(co => matchesCatalogQuery(q, co.name)).slice(0, 4);
@@ -1533,7 +1591,7 @@ function GlobalSearchSheet({
               <div className="tessy-global-search__group">
                 <div className="tessy-global-search__group-title">Contatos</div>
                 {repHits.map(r => (
-                  <button key={r.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenRep(r.companyName)}><img className="result-photo" src={representativeDisplayImageUrl(r) || "/catalogo/representantes.jpg"} alt="" />
+                  <button key={r.id} type="button" className="tessy-global-search__hit" onClick={() => onOpenRep(r)}><img className="result-photo" src={representativeDisplayImageUrl(r) || "/catalogo/representantes.jpg"} alt="" />
                     <div className="tessy-global-search__hit-title">{representativeDisplayName(r)}</div>
                     <div className="tessy-global-search__hit-meta">{r.companyName}</div>
                   </button>
