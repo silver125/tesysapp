@@ -1,69 +1,51 @@
+import { useState } from 'react';
+import { Users, Package, CalendarBlank, Heart } from '@phosphor-icons/react';
 import './tessy-landing.css';
 
-export default function Landing() {
+const resources = [
+  {
+    icon: Users, title: 'Representantes',
+    text: 'Procure pelo nome da marca, produto ou cidade. No exemplo, alterne entre São Paulo e Santos para ver quem atende em cada local.',
+    rows: [],
+  },
+  {
+    icon: Package, title: 'Produtos e equipamentos',
+    text: 'Consulte a descrição e as condições informadas pela empresa. Pelo WhatsApp, pergunte sobre preços ou solicite uma demonstração.',
+    rows: [['Laser fracionado', 'Luméa · Demonstração sob consulta'], ['Dermatoscópio digital', 'Visia Sul · Solicite um orçamento']],
+  },
+  {
+    icon: CalendarBlank, title: 'Cursos e eventos',
+    text: 'Veja quando e onde acontecem os próximos workshops e congressos. Nos cursos, consulte o instrutor e a duração antes de decidir.',
+    rows: [['Workshop de lasers', '12 de março · São Paulo · 4 horas'], ['Simpósio de dermatologia', '18 de abril · Santos · Presencial']],
+  },
+  {
+    icon: Heart, title: 'Favoritos e histórico',
+    text: 'Use o coração para salvar o que interessa. Esqueceu o nome de um equipamento? Abra “Vistos recentemente” para encontrá-lo de novo.',
+    rows: [['Favoritos', 'Ana Martins · Representante da Luméa'], ['Vistos recentemente', 'Dermatoscópio digital · Visia Sul']],
+  },
+];
+
+function ResourceGuide() {
+  const [selected, setSelected] = useState(0);
+  const current = resources[selected];
   return (
-    <div className="ty" id="topo">
-      <header>
-        <a className="logo" href="#topo">tessy</a>
-        <nav>
-          <a href="#como-funciona">Como funciona</a>
-          <a href="#representantes">Para representantes</a>
-          <a href="#faq">Dúvidas</a>
-        </nav>
-        <a className="btn line" href="/entrar">
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
-            style={{ marginRight: 7, flexShrink: 0 }}>
-            <circle cx="12" cy="7.5" r="4" />
-            <path d="M4.5 20.5c.3-4.2 3-6.4 7.5-6.4s7.2 2.2 7.5 6.4" />
-          </svg>
-          Entrar
-        </a>
-      </header>
-      <main>
-        <section className="feature hero" id="proposito">
-          <img src="/tessy/capa.webp" alt="Representante apresenta um produto a uma médica no consultório" width="1002" height="887"/>
-          <div>
-            <h1>A indústria médica<br/>ao seu alcance.</h1>
-            <p>Encontre na sua região os representantes das marcas da sua especialidade.</p>
-            <div className="actions">
-              <a className="btn" href="/cadastro?perfil=medico">Sou médico</a>
-              <a className="btn line" href="/cadastro?perfil=representante">Sou representante</a>
-            </div>
-          </div>
-        </section>
-        <section className="pad" id="como-funciona">
-          <h2>Como funciona a Tessy?</h2>
-          <div className="steps">
-            <article>
-              <img loading="lazy" src="/tessy/busca.webp" alt="" />
-              <h3>
-                <span>01</span> Encontre</h3>
-              <p>Busque por marca ou especialidade.</p>
-            </article>
-            <article>
-              <img loading="lazy" src="/tessy/contato.webp" alt="" />
-              <h3>
-                <span>02</span> Escolha</h3>
-              <p>Confira quem atende a sua região.</p>
-            </article>
-            <article>
-              <img loading="lazy" src="/tessy/visita.webp" alt="" />
-              <h3>
-                <span>03</span> Converse</h3>
-              <p>Tire dúvidas ou combine uma visita pelo WhatsApp.</p>
-            </article>
-          </div>
-        </section>
-        <section className="demo pad" id="recursos">
-          <div>
-            <h2>Quem atende<br/>a sua região?</h2>
-            <p>Escolha uma cidade no exemplo e veja como a lista de representantes muda.</p>
-            <a className="btn" href="/cadastro?perfil=medico">Buscar representantes</a>
-          </div>
-          <div className="phone">
-            <i>
-            </i><b className="logo">tessy</b>
+    <section className="demo pad" id="recursos">
+      <div>
+        <h2>O que você encontra na Tessy?</h2>
+        <div className="ty-options" role="group" aria-label="Explorar funções">
+          {resources.map(({ title, icon: Icon }, index) => (
+            <button key={title} type="button" aria-pressed={selected === index}
+              onClick={() => setSelected(index)}>
+              <Icon size={24} aria-hidden="true" />{title}
+            </button>
+          ))}
+        </div>
+        <p aria-live="polite">{current.text}</p>
+        <a className="btn" href="/cadastro?perfil=medico">Criar meu perfil médico</a>
+      </div>
+      <div className="phone" aria-label="Demonstração da plataforma">
+        <i></i><b className="logo">tessy</b>
+        <div hidden={selected !== 0}>
             <h3>Representantes</h3>
             <div className="search">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor">
@@ -99,14 +81,90 @@ export default function Landing() {
                 </div>
               </div>
             </fieldset>
-            <small>Marca e perfis ilustrativos</small>
+        </div>
+        {selected !== 0 && (
+          <div className="ty-sample">
+            <h3>{current.title}</h3>
+            {current.rows.map(([title, detail]) => (
+              <div key={title}><current.icon size={25} aria-hidden="true" />
+                <b>{title}</b><small>{detail}</small>
+              </div>
+            ))}
+          </div>
+        )}
+        <small>Exemplo com dados fictícios</small>
+      </div>
+    </section>
+  );
+}
+
+export default function Landing() {
+  return (
+    <div className="ty" id="topo">
+      <header>
+        <a className="logo" href="#topo">tessy</a>
+        <nav>
+          <a href="#como-funciona">Como funciona</a>
+          <a href="#recursos">Funcionalidades</a>
+          <a href="#representantes">Para representantes</a>
+          <a href="#faq">Dúvidas</a>
+        </nav>
+        <a className="btn line" href="/entrar">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
+            style={{ marginRight: 7, flexShrink: 0 }}>
+            <circle cx="12" cy="7.5" r="4" />
+            <path d="M4.5 20.5c.3-4.2 3-6.4 7.5-6.4s7.2 2.2 7.5 6.4" />
+          </svg>
+          Entrar
+        </a>
+      </header>
+      <main>
+        <section className="feature hero" id="proposito">
+          <img src="/tessy/capa.webp" alt="Representante apresenta um produto a uma médica no consultório" width="1002" height="887"/>
+          <div>
+            <h1>A indústria médica<br/>ao seu alcance.</h1>
+            <p>Encontre representantes de marcas médicas na sua região e fale pelo WhatsApp sobre produtos, preços e demonstrações.</p>
+            <div className="actions">
+              <a className="btn" href="/cadastro?perfil=medico">Sou médico</a>
+              <a className="btn line" href="/cadastro?perfil=representante">Sou representante</a>
+            </div>
           </div>
         </section>
+        <section className="pad" id="como-funciona">
+          <h2>Como falar com um representante?</h2>
+          <div className="steps">
+            <article>
+              <img loading="lazy" src="/tessy/busca.webp" alt="" />
+              <h3>
+                <span>01</span> Encontre</h3>
+              <p>Crie seu perfil médico. Em “Buscar”, digite o nome de uma marca ou de um equipamento.</p>
+            </article>
+            <article>
+              <img loading="lazy" src="/tessy/contato.webp" alt="" />
+              <h3>
+                <span>02</span> Escolha</h3>
+              <p>Confira as regiões atendidas e escolha o representante que cobre a cidade do seu consultório.</p>
+            </article>
+            <article>
+              <img loading="lazy" src="/tessy/visita.webp" alt="" />
+              <h3>
+                <span>03</span> Converse</h3>
+              <p>Toque em “WhatsApp direto” para tirar dúvidas, pedir um orçamento ou combinar uma visita.</p>
+            </article>
+          </div>
+        </section>
+        <ResourceGuide />
         <section className="feature rep" id="representantes">
           <img loading="lazy" src="/tessy/representante.webp" alt="Representante comercial consultando o celular" width="950" height="887"/>
           <div>
             <h2>Você representa<br/>uma marca?</h2>
-            <p>Informe as marcas que representa e as regiões que atende para que os médicos encontrem você.</p>
+            <p>Mostre aos médicos o que sua empresa oferece e quem atende em cada região.</p>
+            <ul className="ty-business">
+              <li><strong>Equipe comercial</strong>Cadastre os representantes, o WhatsApp e as regiões de atendimento de cada um.</li>
+              <li><strong>Catálogo</strong>Apresente produtos e equipamentos com descrição, condições e formas de solicitar uma demonstração.</li>
+              <li><strong>Capacitações</strong>Divulgue cursos e eventos com datas, locais e informações para os participantes.</li>
+            </ul>
             <a className="btn" href="/cadastro?perfil=representante">Cadastrar meu perfil</a>
           </div>
         </section>
@@ -118,8 +176,8 @@ export default function Landing() {
               <p>Médicos que procuram produtos e equipamentos para a prática clínica e representantes das empresas que os oferecem.</p>
             </details>
             <details>
-              <summary>Como encontro uma marca?</summary>
-              <p>Entre como médico, procure a marca na busca e confira a região de atendimento de cada representante.</p>
+              <summary>Quem pode ver meu WhatsApp?</summary>
+              <p>Você autoriza o compartilhamento ao aceitar um convite ou confirmar que deseja receber contato. Se preferir iniciar a conversa, o representante verá seu número quando você enviar a mensagem pelo WhatsApp.</p>
             </details>
             <details>
               <summary>Preciso esperar um convite para conversar?</summary>
