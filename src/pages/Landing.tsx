@@ -2,6 +2,44 @@ import { useState } from 'react';
 import { Users, Package, CalendarBlank, Heart } from '@phosphor-icons/react';
 import './tessy-landing.css';
 
+const clients = [
+  { name: 'Round Lab', src: '/clients/round-lab.svg' },
+  { name: 'TIRTIR', src: '/clients/tirtir.svg' },
+  { name: 'd’Alba', src: '/clients/dalba.svg' },
+  { name: 'VT Cosmetics', src: '/clients/vt-cosmetics.svg' },
+  { name: 'Torriden', src: '/clients/torriden.svg' },
+  { name: 'SKIN1004', src: '/clients/skin1004.svg' },
+  { name: 'Dr. Althea', src: '/clients/dr-althea.svg' },
+];
+
+function BrandStrip() {
+  const [paused, setPaused] = useState(false);
+  return (
+    <section id="clientes" className="ty-brands" aria-labelledby="ty-brands-title">
+      <div className="ty-brand-heading">
+        <h2 id="ty-brands-title">Marcas na Tessy</h2>
+        <button type="button" onClick={() => setPaused(!paused)}
+          aria-label={paused ? 'Retomar rolagem das marcas' : 'Pausar rolagem das marcas'}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d={paused ? 'M4 2v12l10-6z' : 'M4 2h3v12H4zM9 2h3v12H9z'} />
+          </svg>
+        </button>
+      </div>
+      <div className="ty-brand-window">
+        <div className="ty-brand-track" style={{ animationPlayState: paused ? 'paused' : 'running' }}>
+          {[0, 1, 2].map(copy => (
+            <ul key={copy} aria-hidden={copy !== 0}>
+              {clients.map(brand => (
+                <li key={brand.src}><img src={brand.src} alt={copy === 0 ? brand.name : ''} /></li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 const resources = [
   {
     icon: Users, title: 'Representantes',
@@ -131,6 +169,7 @@ export default function Landing() {
             </div>
           </div>
         </section>
+        <BrandStrip />
         <section className="pad" id="como-funciona">
           <h2>Como falar com um representante?</h2>
           <div className="steps">
