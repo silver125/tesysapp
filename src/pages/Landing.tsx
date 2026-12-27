@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Users, Package, CalendarBlank, Heart } from '@phosphor-icons/react';
+import { Users, Package, CalendarBlank, Heart, MagnifyingGlass, MapPin, ArrowDown, UserCircle } from '@phosphor-icons/react';
 import './tessy-landing.css';
 
 const clients = [
@@ -159,7 +159,11 @@ export default function Landing() {
       </header>
       <main>
         <section className="feature hero" id="proposito">
-          <img src="/tessy/capa.webp" alt="Representante apresenta um produto a uma médica no consultório" width="1002" height="887"/>
+          <figure>
+            {/* https://www.pexels.com/photo/5327653/ */}
+            <img src="/tessy/consultorio-5327653.webp" alt="Dois profissionais de saúde conversam ao lado de um notebook" width="1550" height="1033"/>
+            <a className="ty-tour" href="#recursos"><MapPin size={22} aria-hidden="true"/>Ver busca por cidade<ArrowDown size={18} aria-hidden="true"/></a>
+          </figure>
           <div>
             <h1>A indústria médica<br/>ao seu alcance.</h1>
             <p>Encontre representantes de marcas médicas na sua região e fale pelo WhatsApp sobre produtos, preços e demonstrações.</p>
@@ -174,19 +178,26 @@ export default function Landing() {
           <h2>Como falar com um representante?</h2>
           <div className="steps">
             <article>
-              <img loading="lazy" src="/tessy/busca.webp" alt="" />
+              <div className="ty-example" aria-hidden="true">
+                <div className="ty-query"><MagnifyingGlass size={21}/>Laser fracionado</div>
+              </div>
               <h3>
                 <span>01</span> Encontre</h3>
               <p>Crie seu perfil médico. Em “Buscar”, digite o nome de uma marca ou de um equipamento.</p>
             </article>
             <article>
-              <img loading="lazy" src="/tessy/contato.webp" alt="" />
+              <div className="ty-example" aria-hidden="true">
+                <div className="ty-contact"><UserCircle size={38} weight="duotone"/><div><strong>Ana Martins</strong><small>Itaim Bibi, São Paulo</small></div></div>
+              </div>
               <h3>
                 <span>02</span> Escolha</h3>
               <p>Confira as regiões atendidas e escolha o representante que cobre a cidade do seu consultório.</p>
             </article>
             <article>
-              <img loading="lazy" src="/tessy/visita.webp" alt="" />
+              <div className="ty-example ty-dialog" aria-hidden="true">
+                <div>Posso ver o laser em ação?</div>
+                <div>Claro! Quinta às 14h?</div>
+              </div>
               <h3>
                 <span>03</span> Converse</h3>
               <p>Toque em “WhatsApp direto” para tirar dúvidas, pedir um orçamento ou combinar uma visita.</p>
@@ -195,7 +206,10 @@ export default function Landing() {
         </section>
         <ResourceGuide />
         <section className="feature rep" id="representantes">
-          <img loading="lazy" src="/tessy/representante.webp" alt="Representante comercial consultando o celular" width="950" height="887"/>
+          <figure>
+            {/* https://www.pexels.com/photo/3760263/ */}
+            <img loading="lazy" src="/tessy/telefone-3760263.webp" alt="Profissional ao telefone em uma mesa de trabalho" width="1550" height="1033"/>
+          </figure>
           <div>
             <h2>Você representa<br/>uma marca?</h2>
             <p>Mostre aos médicos o que sua empresa oferece e quem atende em cada região.</p>
