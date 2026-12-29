@@ -82,7 +82,7 @@ function ResourceGuide() {
         <a className="btn" href="/cadastro?perfil=medico">Criar meu perfil médico</a>
       </div>
       <div className="phone" aria-label="Demonstração da plataforma">
-        <i></i><b className="logo">tessy</b>
+        <i></i><b className="logo"><img src="/tessy-icon.png?v=brand-gradient-20260502" width="40" height="40" alt=""/><span className="tessy-wordmark">tessy</span></b>
         <div hidden={selected !== 0}>
             <h3>Representantes</h3>
             <div className="search">
@@ -140,7 +140,7 @@ export default function Landing() {
   return (
     <div className="ty" id="topo">
       <header>
-        <a className="logo" href="#topo">tessy</a>
+        <a className="logo" href="#topo"><img src="/tessy-icon.png?v=brand-gradient-20260502" width="40" height="40" alt=""/><span className="tessy-wordmark">tessy</span></a>
         <nav>
           <a href="#como-funciona">Como funciona</a>
           <a href="#recursos">Funcionalidades</a>
@@ -165,7 +165,7 @@ export default function Landing() {
             <a className="ty-tour" href="#recursos"><MapPin size={22} aria-hidden="true"/>Ver busca por cidade<ArrowDown size={18} aria-hidden="true"/></a>
           </figure>
           <div>
-            <h1>A indústria médica<br/>ao seu alcance.</h1>
+            <h1>A indústria médica<br/><span>ao seu alcance.</span></h1>
             <p>Encontre representantes de marcas médicas na sua região e fale pelo WhatsApp sobre produtos, preços e demonstrações.</p>
             <div className="actions">
               <a className="btn" href="/cadastro?perfil=medico">Sou médico</a>
@@ -252,7 +252,7 @@ export default function Landing() {
         </section>
       </main>
       <footer>
-        <a href="#topo" className="logo">tessy</a>
+        <a href="#topo" className="logo"><img src="/tessy-icon.png?v=brand-gradient-20260502" width="40" height="40" alt=""/><span className="tessy-wordmark">tessy</span></a>
         <a href="/para-empresas">Para empresas</a>
         <a href="/termos">Termos de uso</a>
         <a href="/privacidade">Privacidade</a>

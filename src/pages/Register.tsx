@@ -114,7 +114,7 @@ export default function Register() {
   return (
     <div style={{
       minHeight: '100vh', display: 'flex', flexDirection: 'column',
-      color: 'var(--ink)', background: 'var(--bg)',
+      color: 'var(--ink)', background: 'linear-gradient(125deg, #fff0e9, #f5f3ff 50%, #deedff)',
     }}>
 
       {/* ── Header ── */}
@@ -140,9 +140,7 @@ export default function Register() {
           <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 8, textDecoration: 'none' }}>
             <TessyMark size={38} />
             <div>
-              <div style={{ fontWeight: 560, fontSize: 19, letterSpacing: 0, lineHeight: 1, color: 'var(--accent-ink)' }}>
-                Tessy<span style={{ color: 'var(--lavender)' }}>.app</span>
-              </div>
+              <div className="tessy-wordmark" style={{ fontSize: 25, lineHeight: 1 }}>tessy</div>
               <div style={{ fontSize: 10, color: 'var(--muted)', letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: 3 }}>
                 saúde + negócios
               </div>

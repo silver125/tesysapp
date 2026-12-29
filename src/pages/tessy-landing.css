@@ -1,5 +1,5 @@
 .ty,.ty *{box-sizing:border-box}
-.ty{--g:6%;--sand:#faf4ed;font:normal 16px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;background:white;color:#111;max-width:1860px;margin:auto;text-align:left;letter-spacing:-.02em}
+.ty{--g:6%;--blue:#2155bf;--coral:#be402a;font:normal 16px/1.45 "Helvetica Neue",Helvetica,Arial,sans-serif;background:white;color:#182746;max-width:1860px;margin:auto;text-align:left;letter-spacing:-.02em}
 .ty :is(h1,h2,h3,p,fieldset){margin:0;padding:0;border:0;font-family:inherit;color:inherit}
 .ty a{color:inherit;text-decoration:none}
 .ty a:not(.btn,.logo):hover,.ty details a{text-decoration:underline;text-underline-offset:4px}
@@ -7,9 +7,9 @@
 .ty :is(header,footer,.join){padding:22px var(--g);justify-content:space-between}
 .ty .logo{font-size:clamp(34px,3.3vw,58px);line-height:1;font-weight:700;letter-spacing:-.075em}
 .ty nav,.ty footer{font-size:16px;font-weight:500}
-.ty .btn{display:inline-flex;justify-content:center;align-items:center;background:#111;color:white;padding:0 1.65em;min-height:3.15em;border:1px solid #111;border-radius:99px;letter-spacing:-.025em;font-size:clamp(16px,1.26vw,22px);font-weight:600;transition:background .2s,color .2s}
-.ty .line{background:transparent;color:#111}
-.ty .btn:hover{background:#43372e;color:white}
+.ty .btn{display:inline-flex;justify-content:center;align-items:center;background:#25272c;color:white;padding:0 1.65em;min-height:3.15em;border:1px solid #25272c;border-radius:99px;letter-spacing:-.025em;font-size:clamp(16px,1.26vw,22px);font-weight:600;transition:background .2s,color .2s}
+.ty .line{background:transparent;color:#25272c}
+.ty .btn:hover{background:#393b40;color:white}
 .ty header .btn{font-size:15px;min-height:42px}
 .ty .feature{display:flex;align-items:center;position:relative;min-height:min(48vw,865px);padding:5% var(--g)}
 .ty .feature figure{position:absolute;inset:4% var(--g) 5% auto;width:43%;margin:0}
@@ -21,27 +21,27 @@
 .ty h1{font-size:min(5.06vw,94px)}
 .ty h2{font-size:min(4.4vw,80px)}
 .ty h3{font-size:clamp(24px,2.2vw,42px);letter-spacing:-.043em}
-.ty p{font-size:clamp(18px,1.6vw,29px);color:#565760;line-height:1.42;letter-spacing:-.022em;max-width:29em;margin:1.15em 0 1.8em;text-wrap:pretty}
+.ty p{font-size:clamp(18px,1.6vw,29px);color:#445571;line-height:1.42;letter-spacing:-.022em;max-width:29em;margin:1.15em 0 1.8em;text-wrap:pretty}
 .ty .hero p{max-width:83%}
 .ty .actions{gap:14px}
 .ty .pad{padding:7.5% var(--g)}
 .ty .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:2%;margin-top:4%}
 
-.ty .ty-example{display:flex;justify-content:center;align-items:center;min-height:clamp(152px,14vw,240px);background:#f5f2ee;border-radius:18px;margin-bottom:22px;padding:14px;font-size:clamp(14px,1.15vw,21px);color:#302922}
+.ty .ty-example{display:flex;justify-content:center;align-items:center;min-height:clamp(152px,14vw,240px);background:#dceaff;border-radius:18px;margin-bottom:22px;padding:14px;font-size:clamp(14px,1.15vw,21px);color:#1b3057}
 .ty .ty-example>div{display:flex;align-items:center;gap:.7em;background:white;padding:.9em 1em;border-radius:14px;box-shadow:0 4px 16px #4026060c}
 .ty .ty-example .ty-query{border-radius:40px;width:90%;max-width:19em}
-.ty .ty-query:after{content:"";height:1.15em;border-right:1px solid #876849;margin-left:-.6em}
-.ty .ty-contact small{display:block;font-size:.9em;color:#695f58}
+.ty .ty-query:after{content:"";height:1.15em;border-right:1px solid var(--blue);margin-left:-.6em}
+.ty .ty-contact small{display:block;font-size:.9em;color:#4d5971}
 .ty .ty-dialog{flex-direction:column;gap:8px}
 .ty .ty-dialog>div{padding:.6em .9em;margin-right:8%;border-bottom-left-radius:3px}
-.ty .ty-dialog>div+div{margin:0 0 0 15%;background:#dfecdf;border-radius:14px 14px 3px 14px}
-.ty .steps span{color:#91765e;margin-right:.22em;font-weight:500}
+.ty .ty-dialog>div+div{margin:0 0 0 15%;background:#cbf1e4;border-radius:14px 14px 3px 14px}
+.ty .steps span{color:var(--coral);margin-right:.22em;font-weight:500}
 .ty .steps p,.ty details p{font-size:clamp(17px,1.24vw,23px);margin:.65em 0 0}
 .ty .demo,.ty .faq{display:grid;grid-template-columns:45% 51%;justify-content:space-between;align-items:center}
-.ty .demo{background:linear-gradient(115deg,#fbfaf9 15%,#f2e3d3);overflow:hidden;padding-block:0}
+.ty .demo{background:linear-gradient(115deg,#fff0e8,#eeeaff 48%,#cfe5ff);overflow:hidden;padding-block:0}
 .ty .demo>div:first-child{padding:60px 0}
-.ty .phone{width:86%;max-width:410px;background:white;border:8px solid #181716;box-shadow:0 0 0 3px #c0a78d,0 28px 54px #79573936;border-radius:52px 52px 0 0;padding:14px 28px 38px;justify-self:center;align-self:end;margin:60px 0 -14px}
-.ty .phone i{display:block;background:#111;width:30%;height:22px;border-radius:50px;margin:0 auto 18px}
+.ty .phone{width:86%;max-width:410px;background:white;border:8px solid #181716;box-shadow:0 0 0 3px #9eb6eb,0 28px 54px #294e9536;border-radius:52px 52px 0 0;padding:14px 28px 38px;justify-self:center;align-self:end;margin:60px 0 -14px}
+.ty .phone i{display:block;background:#25272c;width:30%;height:22px;border-radius:50px;margin:0 auto 18px}
 .ty .phone .logo{font-size:30px}
 .ty .phone h3{margin:22px 0 16px;font-size:27px}
 .ty .search{display:flex;gap:12px;border:1px solid #bbb;padding:11px;border-radius:10px}
@@ -51,7 +51,7 @@
 .ty input{position:absolute;opacity:0;width:1px;height:1px}
 .ty label{cursor:pointer;display:inline-block;border:1px solid #bbb;border-radius:38px;padding:9px 16px;margin-right:5px;font-size:15px}
 .ty input:checked+label{background:#161616;color:white;border-color:#161616}
-.ty input:focus-visible+label{outline:3px solid #915825;outline-offset:2px}
+.ty input:focus-visible+label{outline:3px solid var(--blue);outline-offset:2px}
 .ty .results{margin:18px 0 6px}
 .ty .results>div>div{border-top:1px solid #ddd;padding:15px 0;font-size:19px}
 .ty #sp:checked~.results .santos,.ty #sts:checked~.results .capital{display:none}
@@ -65,7 +65,7 @@
 .ty summary::-webkit-details-marker{display:none}
 .ty summary:after{content:'+'}
 .ty details[open] summary:after{content:'−'}
-.ty .join{background:var(--sand);padding-block:5%}
+.ty .join{background:linear-gradient(105deg,#ffdfd2,#eee6ff 55%,#d2e7ff);padding-block:5%}
 .ty footer{padding-block:3.5%;flex-wrap:wrap}
 .ty footer .logo{margin-right:auto}
 @media(max-width:1000px){
@@ -95,28 +95,28 @@
 
 .ty .demo h2{font-size:clamp(36px,3.7vw,64px)}
 .ty .ty-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:30px}
-.ty .ty-options button{display:flex;align-items:center;gap:10px;text-align:left;font:inherit;font-weight:600;cursor:pointer;border:1px solid #bdb1a4;background:#fff9;color:#332b24;line-height:1.25;border-radius:14px;padding:16px 12px}
+.ty .ty-options button{display:flex;align-items:center;gap:10px;text-align:left;font:inherit;font-weight:600;cursor:pointer;border:1px solid #b6bdcc;background:#fff9;color:#292b31;line-height:1.25;border-radius:14px;padding:16px 12px}
 .ty .ty-options svg{flex:none}
-.ty .ty-options button:hover{border-color:#28221a}
-.ty .ty-options button[aria-pressed=true]{background:#29231f;color:white;border-color:#29231f}
-.ty .ty-options button:focus-visible{outline:3px solid #92582a;outline-offset:2px}
+.ty .ty-options button:hover{border-color:#313338}
+.ty .ty-options button[aria-pressed=true]{background:#292b31;color:white;border-color:#292b31}
+.ty .ty-options button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .ty .demo p,.ty .rep p{font-size:clamp(18px,1.35vw,24px);margin:22px 0}
 .ty .demo p{min-height:6em}
 .ty .ty-sample>div{padding:22px 0;border-top:1px solid #ddd;line-height:1.6}
-.ty .ty-sample svg{color:#86664b;display:block;margin-bottom:8px}
+.ty .ty-sample svg{color:var(--blue);display:block;margin-bottom:8px}
 .ty .ty-sample b{font-size:19px}
 .ty .phone{min-height:550px;align-self:center;margin:50px 0;border-radius:46px}
 .ty .ty-business{padding:0;list-style:none;margin:0 0 30px}
-.ty .ty-business li{padding:14px 0;border-top:1px solid #ddd;font-size:clamp(16px,1.15vw,21px);color:#55545a}
-.ty .ty-business strong{display:block;color:#151515;font-size:1.12em;margin-bottom:3px}
+.ty .ty-business li{padding:14px 0;border-top:1px solid #ddd;font-size:clamp(16px,1.15vw,21px);color:#495873}
+.ty .ty-business strong{display:block;color:var(--blue);font-size:1.12em;margin-bottom:3px}
 @media(max-width:1100px){.ty .ty-options button{flex-direction:column;align-items:start;font-size:15px}.ty header nav{gap:15px;font-size:14px}}
 @media(max-width:760px){.ty .demo>div:first-child{padding:0}.ty .demo p{min-height:0}.ty .phone{margin:35px auto 50px;min-height:525px}.ty .ty-options button{padding:12px 9px;font-size:clamp(13px,3.6vw,16px)}.ty .ty-options{grid-template-columns:repeat(2,minmax(0,1fr))}.ty .rep p{margin:16px 0}.ty .demo h2{font-size:9vw}}
 
-.ty .ty-brands{padding:26px 0 38px;border-block:1px solid #eae6e1;background:#fbfaf8}
+.ty .ty-brands{padding:26px 0 38px;border-block:1px solid #dce6fa;background:#edf4ff}
 .ty .ty-brand-heading{position:relative;display:flex;justify-content:center;align-items:center;min-height:44px;margin:0 var(--g) 21px}
 .ty .ty-brand-heading h2{font-size:clamp(22px,2vw,32px);letter-spacing:-.04em}
-.ty .ty-brand-heading button{position:absolute;right:0;width:44px;height:44px;display:grid;place-items:center;border:1px solid #dad5ce;border-radius:50%;color:#49443d;cursor:pointer;background:transparent}
-.ty .ty-brand-heading button:hover{background:#eee9e2}
+.ty .ty-brand-heading button{position:absolute;right:0;width:44px;height:44px;display:grid;place-items:center;border:1px solid #c8d2e3;border-radius:50%;color:#343943;cursor:pointer;background:transparent}
+.ty .ty-brand-heading button:hover{background:white}
 .ty .ty-brand-window{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)}
 .ty .ty-brand-track{width:max-content;display:flex;animation:tessyBrands 32s linear infinite}
 .ty .ty-brand-track ul{display:flex;align-items:center;list-style:none;padding:0;margin:0}
@@ -133,3 +133,22 @@
   .ty .ty-brand-track ul{width:100%;flex-wrap:wrap;justify-content:center;row-gap:20px}
   .ty .ty-brand-window{mask-image:none}
 }
+
+.ty .logo{display:inline-flex;align-items:center;gap:.2em}
+.ty .logo img{width:.94em;height:.94em;border-radius:28%}
+.ty .hero{background:linear-gradient(120deg,#fff1e9,#fff9f7 40%,#e4edff)}
+.ty .hero h1 span,.ty .ty-brand-heading h2,.ty .demo h2,.ty .join h2,.ty summary::marker{color:var(--blue)}
+.ty .rep h2,.ty .steps article:nth-child(2) svg{color:var(--coral)}
+.ty .steps article:nth-child(2) .ty-example{background:#ffe2d6}
+.ty .steps .ty-dialog{background:#e8e3ff}
+.ty .ty-query svg,.ty .search svg,.ty nav a:hover,.ty details a{color:var(--blue)}
+.ty .btn.line,.ty .ty-tour,.ty .ty-options button:not([aria-pressed=true]){
+  background:rgba(255,255,255,.68);
+  border:1px solid rgba(38,43,56,.29);
+  color:#25272c;
+  box-shadow:inset 0 1px 0 #fffc,0 4px 14px #1b25310a;
+  -webkit-backdrop-filter:blur(16px);
+  backdrop-filter:blur(16px)
+}
+.ty .ty-tour{background:#fffe}
+.ty .btn.line:hover,.ty .ty-tour:hover,.ty .ty-options button:not([aria-pressed=true]):hover{background:white;border-color:#595d67}

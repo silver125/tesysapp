@@ -30,7 +30,7 @@ export default function Login() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', color: 'var(--ink)', background: 'var(--bg)' }}>
+    <div style={{ minHeight: '100vh', color: 'var(--ink)', background: 'linear-gradient(125deg, #fff0e9, #f5f3ff 50%, #deedff)' }}>
       <AuthHeader actionLabel="Criar conta" actionTo="/cadastro" />
 
       <main className="tessy-auth-grid">
@@ -182,9 +182,7 @@ function AuthHeader({ actionLabel, actionTo }: { actionLabel: string; actionTo: 
       <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 12, textDecoration: 'none' }}>
         <TessyMark size={38} />
         <div>
-          <div style={{ fontWeight: 560, fontSize: 19, letterSpacing: 0, lineHeight: 1, color: 'var(--accent-ink)' }}>
-            Tessy<span style={{ color: 'var(--lavender)' }}>.app</span>
-          </div>
+          <div className="tessy-wordmark" style={{ fontSize: 25, lineHeight: 1 }}>tessy</div>
           <div style={{ fontSize: 10, color: 'var(--muted)', letterSpacing: '0.12em', textTransform: 'uppercase', marginTop: 3 }}>
             saúde + negócios
           </div>
